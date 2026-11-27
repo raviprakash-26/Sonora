@@ -1,15 +1,15 @@
-# Afterglow
+# SONORA
 
 An open-source player for your own music files, YouTube and YouTube Music. Everything plays inside the app, with glass panels and a glow that takes its colour from the cover art.
 
-No server, no accounts of its own, no tracking, no build step and no runtime dependencies.
+No accounts of its own, no tracking, no build step and no runtime dependencies. It runs without a server; an optional small relay lets every visitor search without an API key.
 
-![Afterglow playing a local file in the Dusk theme](docs/preview.png)
+![SONORA playing a local file in the Dusk theme](docs/preview.png)
 
 ## What it does
 
 - **Your files:** add MP3s (also M4A, FLAC, OGG, WAV where the browser supports them) by picking files, picking a folder or dropping them on the window. Reads titles, artists, albums and cover art from ID3 tags. Waveform seek bar and a spectrum display.
-- **YouTube and YouTube Music:** paste a song, video or playlist link. Add an API key to search. Connect a Google account to import your playlists and liked music.
+- **YouTube and YouTube Music:** paste a song, video or playlist link. Search with the site’s relay or your own API key. Connect a Google account to import your playlists and liked music.
 - **One queue:** mix files and videos, shuffle, repeat, play next, save playlists, mark favourites.
 - **Lyrics:** shows lyrics saved in a file's tags, and follows along when they are time-stamped (LRC).
 - **Equaliser** for your own files, with presets. **Sleep timer** for everything.
@@ -33,7 +33,24 @@ Do not open `index.html` directly from disk: YouTube's player refuses to run wit
 
 Pasting links works straight away. The rest needs your own free Google Cloud project.
 
-### Search (API key)
+### Search for everyone (relay, for a public site)
+
+A website cannot hide a key, and [YouTube's developer policies](https://developers.google.com/youtube/terms/developer-policies) forbid putting API credentials in open-source code. The relay in `relay/worker.js` keeps your key on a server, so visitors never see or enter it.
+
+1. Create an API key (steps 1 to 3 under "Search with your own key"). Under **Application restrictions** choose **None**, because the relay is a server with no web address to match. Under **API restrictions** allow only **YouTube Data API v3**.
+2. In the [Cloudflare dashboard](https://dash.cloudflare.com/), open **Workers & Pages** and create a Worker from the Hello World starter, named `sonora-search`. Deploy it.
+3. Choose **Edit code**, replace everything with the contents of `relay/worker.js`, and deploy.
+4. In the Worker's **Settings → Variables and Secrets**, add a **Secret** named `YOUTUBE_API_KEY` with your key, then deploy.
+5. Put the Worker's address in `src/config.js` as `searchRelay`, and push.
+
+Publishing your own copy? Add a variable `ALLOWED_ORIGINS` with your site's origin, such as `https://you.github.io`. Add your local address too if you test the relay on your computer. A relay on your own domain also needs that domain in `connect-src` in `index.html`.
+
+Everyone shares your quota (100 searches a day by default). The relay caches results where Cloudflare allows and limits heavy use, but its origin check cannot stop a determined script. Watch usage in the Google Cloud console.
+
+### Search with your own key (no relay)
+
+Leave `searchRelay` empty and each person adds their own key.
+
 
 1. Open the [Google Cloud console](https://console.cloud.google.com/) and create a project.
 2. Enable **YouTube Data API v3**.
@@ -52,7 +69,7 @@ The default quota allows 100 searches a day, with a separate allowance of 10,000
 
 Access is read-only (`youtube.readonly`). The token is kept in memory and forgotten when you close the tab. Offering sign-in to the public requires Google to verify your app.
 
-YouTube Music has no official public API of its own. Afterglow reaches it through YouTube: its links open here, its tracks are found by the "Music only" search, and playlists on your account are imported through the YouTube Data API. YouTube Music's own library, recommendations and uploads are not available.
+YouTube Music has no official public API of its own. SONORA reaches it through YouTube: its links open here, its tracks are found by the "Music only" search, and playlists on your account are imported through the YouTube Data API. YouTube Music's own library, recommendations and uploads are not available.
 
 ## What YouTube playback will not do
 
@@ -65,7 +82,7 @@ These follow the [YouTube API developer policies](https://developers.google.com/
 | Downloading, MP3 conversion, offline YouTube | Not allowed |
 | Removing ads or YouTube's logo and links | The player is used unmodified. Clicking YouTube's own logo or title inside it can open youtube.com |
 
-Some owners block embedding. Afterglow says so and skips to the next track.
+Some owners block embedding. SONORA says so and skips to the next track.
 
 Your own audio files have none of these limits. The equaliser and lyrics apply to your files only.
 
@@ -77,7 +94,7 @@ If you publish a copy for other people, you are the API client under YouTube's t
 
 ## Where data lives
 
-Music files are copied into the browser's IndexedDB, along with playlists and the queue. Settings, including your API key and client ID, are in localStorage. Clearing the site's data removes all of it, so keep your original files. YouTube details older than 30 days are refreshed or cleared.
+Music files are copied into the browser's IndexedDB, along with playlists and the queue. Settings, including any API key and client ID you enter, are in localStorage. Clearing the site's data removes all of it, so keep your original files. YouTube details older than 30 days are refreshed or cleared.
 
 ## Project layout
 
@@ -101,4 +118,4 @@ tests/                unit tests (npm test)
 
 Code: [MIT](LICENSE). Fonts: Bricolage Grotesque and Instrument Sans under the SIL Open Font License, included in `assets/fonts/`.
 
-Afterglow is an independent project and is not affiliated with or endorsed by YouTube or Google.
+SONORA is an independent project and is not affiliated with or endorsed by YouTube or Google.

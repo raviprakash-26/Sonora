@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.youtube.com https://accounts.google.com; frame-src https://www.youtube.com https://accounts.google.com; img-src 'self' blob: data: https://i.ytimg.com; media-src 'self' blob:; connect-src 'self' https://www.googleapis.com https://www.youtube.com https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self'; object-src 'none'; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.youtube.com https://accounts.google.com; frame-src https://www.youtube.com https://accounts.google.com; img-src 'self' blob: data: https://i.ytimg.com; media-src 'self' blob:; connect-src 'self' https://*.workers.dev https://www.googleapis.com https://www.youtube.com https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self'; object-src 'none'; base-uri 'self'">
   <!-- YouTube's player needs the Referer header to identify the app. Do not set this to no-referrer. -->
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="theme-color" content="#0e1b2c">
   <meta name="description" content="An open-source player for your music files, YouTube and YouTube Music.">
-  <title>Afterglow</title>
+  <title>SONORA</title>
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="styles/themes.css">
@@ -20,7 +20,7 @@
     <div class="ambient" aria-hidden="true"></div>
 
     <header class="top">
-      <p class="brand"><span class="brand-mark" aria-hidden="true"></span>Afterglow</p>
+      <p class="brand"><span class="brand-mark" aria-hidden="true"></span>SONORA</p>
       <form id="search-form" class="search glass" role="search">
         <span data-icon-name="search"></span>
         <input id="search-input" type="search" autocomplete="off" spellcheck="false" placeholder="Search, or paste a YouTube link" aria-label="Search your music and YouTube, or paste a YouTube link">
@@ -91,6 +91,6 @@
   <p id="toast" class="toast" role="status" aria-live="polite"></p>
   <input id="file-input" type="file" accept="audio/*,.mp3,.m4a,.aac,.ogg,.opus,.flac,.wav" multiple hidden>
   <input id="folder-input" type="file" webkitdirectory multiple hidden>
-  <noscript>Afterglow needs JavaScript to play music.</noscript>
+  <noscript>SONORA needs JavaScript to play music.</noscript>
 </body>
 </html>

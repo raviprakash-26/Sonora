@@ -75,7 +75,7 @@ ul { list-style: none; }
 }
 
 .top { grid-area: top; display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; }
-.brand { display: flex; align-items: center; gap: 10px; padding-left: 8px; font: 750 1.45rem/1 var(--display); font-stretch: 78%; }
+.brand { display: flex; align-items: center; gap: 10px; padding-left: 8px; font: 750 1.35rem/1 var(--display); font-stretch: 82%; letter-spacing: 0.05em; }
 .brand-mark {
   width: 24px; height: 24px; border-radius: 50%;
   background: radial-gradient(circle, var(--bg) 0 22%, var(--glow-a) 28% 55%, var(--glow-b) 100%);

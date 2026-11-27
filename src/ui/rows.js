@@ -23,7 +23,7 @@ export function addToPlaylistEntries(app, items) {
   ];
 }
 
-const ROW_TYPE = 'application/x-afterglow-row';
+const ROW_TYPE = 'application/x-sonora-row';
 
 // Mouse users can drag rows; the menu offers the same moves for keyboard and touch.
 function makeSortable(app, row, listId, index) {
@@ -64,7 +64,7 @@ function rowMenu(app, button, item, { playlistId, orderId, index, count }) {
       label: 'Delete from library',
       danger: true,
       run: () => openMenu(button, [
-        { heading: 'Delete this copy from Afterglow? Your original file is not touched.' },
+        { heading: 'Delete this copy from SONORA? Your original file is not touched.' },
         { label: 'Delete', danger: true, run: () => app.deleteTrack(item.id) },
         { label: 'Keep it', run: () => {} },
       ]),

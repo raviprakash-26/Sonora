@@ -1,4 +1,5 @@
 // Everything stays on this device: IndexedDB for music and lists, localStorage for settings.
+// The storage names keep the app's first name, so renaming it did not erase anyone's library.
 const DB_NAME = 'afterglow';
 let dbPromise;
 

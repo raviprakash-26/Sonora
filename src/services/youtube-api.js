@@ -23,29 +23,33 @@ function decodeEntities(text) {
 }
 
 const REASONS = {
-  quotaExceeded: 'Your YouTube API quota for today is used up. It resets at midnight Pacific time. Pasted links still play.',
-  rateLimitExceeded: 'Your YouTube API quota for today is used up. It resets at midnight Pacific time. Pasted links still play.',
+  quotaExceeded: 'Today’s YouTube search limit is used up. It resets at midnight Pacific time. Pasted links still play.',
+  rateLimitExceeded: 'Today’s YouTube search limit is used up. It resets at midnight Pacific time. Pasted links still play.',
   keyInvalid: 'YouTube rejected the API key. Check it in Settings.',
   playlistNotFound: 'That playlist is private or no longer exists. Connect your account to open private playlists.',
 };
 
 export class YouTubeApi {
-  constructor(getKey, getToken) {
+  // relay: address of a search relay that holds the key on a server (see relay/worker.js).
+  constructor(getKey, getToken, relay = '') {
+    this.relay = relay && `${relay.replace(/\/+$/, '')}/`;
     this.getKey = getKey;
     this.getToken = getToken;
     this.cache = new Map();
   }
 
-  get canSearch() { return Boolean(this.getKey() || this.getToken()); }
+  get canSearch() { return Boolean(this.relay || this.getKey() || this.getToken()); }
 
   async request(path, params) {
-    const url = new URL(path, API);
+    const token = this.getToken();
+    // A signed-in person talks to Google directly. Everyone else uses the relay, if this site has one.
+    const viaRelay = Boolean(this.relay) && !token;
+    const url = new URL(path, viaRelay ? this.relay : API);
     Object.entries(params).forEach(([k, v]) => v != null && v !== '' && url.searchParams.set(k, v));
     const headers = {};
-    const token = this.getToken();
     if (token) headers.Authorization = `Bearer ${token}`;
-    else if (this.getKey()) url.searchParams.set('key', this.getKey());
-    else throw new YouTubeError('Add a YouTube API key in Settings to search and import.', 'noKey');
+    else if (!viaRelay && this.getKey()) url.searchParams.set('key', this.getKey());
+    else if (!viaRelay) throw new YouTubeError('Add a YouTube API key in Settings to search and import.', 'noKey');
 
     let response;
     try {
@@ -57,7 +61,8 @@ export class YouTubeApi {
     if (!response.ok) {
       const reason = body.error?.errors?.[0]?.reason;
       if (response.status === 401) throw new YouTubeError('Your Google sign-in expired. Connect again in Settings.', 'auth');
-      throw new YouTubeError(REASONS[reason] ?? body.error?.message ?? `YouTube returned error ${response.status}.`, reason);
+      const known = reason === 'keyInvalid' && viaRelay ? 'Search is not set up correctly on this site.' : REASONS[reason];
+      throw new YouTubeError(known ?? body.error?.message ?? `YouTube returned error ${response.status}.`, reason);
     }
     return body;
   }

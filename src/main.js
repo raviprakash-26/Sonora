@@ -1,3 +1,4 @@
+import { CONFIG } from './config.js';
 import * as store from './core/store.js';
 import { Library } from './core/library.js';
 import { Queue } from './core/queue.js';
@@ -31,7 +32,8 @@ const emptySearch = () => ({ query: '', musicOnly: true, items: [], nextPageToke
 const settings = store.loadSettings();
 const library = new Library();
 const controller = new Controller(new Queue(), settings.volume, settings.muted);
-const api = new YouTubeApi(() => settings.apiKey, auth.getToken);
+// With a relay, a key saved in this browser earlier is no longer used.
+const api = new YouTubeApi(() => (CONFIG.searchRelay ? '' : settings.apiKey), auth.getToken, CONFIG.searchRelay);
 const queueItems = () => controller.queue.entries.map((e) => e.item);
 
 const engines = {

@@ -109,7 +109,7 @@ export class PlayerUI {
     $('#bar-cover').replaceChildren(...(item ? [artwork.cover(item)] : []));
     $('#bar-title').textContent = item?.title ?? '';
     $('#bar-artist').textContent = item?.artist ?? '';
-    document.title = item ? `${item.title} · Afterglow` : 'Afterglow';
+    document.title = item ? `${item.title} · SONORA` : 'SONORA';
 
     const key = item ? itemKey(item) : '';
     if (key !== this.colourKey) {

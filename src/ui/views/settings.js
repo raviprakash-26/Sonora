@@ -1,4 +1,5 @@
 import { h, toast } from '../dom.js';
+import { CONFIG } from '../../config.js';
 import * as auth from '../../services/google-auth.js';
 import { plural } from '../../core/format.js';
 import { BANDS, PRESETS, cleanGains, presetName } from '../../core/equalizer.js';
@@ -94,7 +95,8 @@ export function settingsView(app) {
 
     equalizer(app),
 
-    h('section', { class: 'panel' },
+    // A site with a search relay needs no key, so the field is not shown at all.
+    !CONFIG.searchRelay && h('section', { class: 'panel' },
       h('h2', {}, 'YouTube search'),
       h('p', {}, 'Create a free key in the ', external('https://console.cloud.google.com/apis/library/youtube.googleapis.com', 'Google Cloud console'),
         ': enable YouTube Data API v3, then create an API key and restrict it to this site’s address. The default allowance is 100 searches a day.'),
@@ -102,7 +104,7 @@ export function settingsView(app) {
 
     h('section', { class: 'panel' },
       h('h2', {}, 'Your YouTube and YouTube Music account'),
-      h('p', {}, 'Import your playlists and liked music, with read-only access. In the same Cloud project, create an OAuth client ID of type “Web application” and add ',
+      h('p', {}, 'Import your playlists and liked music, with read-only access. In a Google Cloud project, create an OAuth client ID of type “Web application” and add ',
         h('code', {}, location.origin), ' as an authorised JavaScript origin.'),
       secretField(app, 'clientId', 'OAuth client ID', '1234-abc.apps.googleusercontent.com', 'Client ID saved'),
       account(app)),
@@ -116,7 +118,10 @@ export function settingsView(app) {
 
     h('section', { class: 'panel' },
       h('h2', {}, 'Privacy and YouTube'),
-      h('p', {}, 'Your files, playlists and keys stay in this browser. Afterglow has no server and no tracking. Videos play in YouTube’s own player, which may show ads, and pause when this tab is hidden.'),
+      h('p', {}, CONFIG.searchRelay
+        ? 'Your files and playlists stay in this browser. YouTube searches and link details go through this site’s search relay. '
+        : 'Your files, playlists and keys stay in this browser. SONORA has no server of its own. ',
+      'There is no tracking. Videos play in YouTube’s own player, which may show ads, and pause when this tab is hidden.'),
       h('p', {}, 'Using YouTube features means you agree to the ', external('https://www.youtube.com/t/terms', 'YouTube Terms of Service'),
         '. See the ', external('https://policies.google.com/privacy', 'Google Privacy Policy'),
         '. You can remove this app’s access on your ', external('https://myaccount.google.com/permissions', 'Google permissions page'), '.')),

@@ -86,6 +86,17 @@ Some owners block embedding. SONORA says so and skips to the next track.
 
 Your own audio files have none of these limits. The equaliser and lyrics apply to your files only.
 
+## Android app
+
+Download the APK from the [releases page](https://github.com/raviprakash-26/afterglow/releases), open it on the phone and allow the install when asked. It needs Android 7 or newer and Chrome. The app is a [Trusted Web Activity](https://developer.chrome.com/docs/android/trusted-web-activity): it opens the published website, so website updates reach it without a new APK. The same YouTube limits apply.
+
+`.github/workflows/android.yml` builds and releases it when something in `android/` changes.
+
+- **Signing:** add a repository secret `ANDROID_SIGNING_KEY` holding `password:base64-of-a-PKCS12-keystore` (key alias `sonora`). Keep a private backup, and never commit it. Without the secret you get a test build.
+- **Full screen:** the website's domain must serve `android/assetlinks.json` at `/.well-known/assetlinks.json`. For a `github.io` project site, that is a repository named `<user>.github.io` with the file and an empty `.nojekyll`. Until then the browser's address bar shows.
+- **New version:** raise both numbers in `android/version.properties` and push.
+- **Your own copy:** change the application ID, the address in `strings.xml` and `AndroidManifest.xml`, and the fingerprint in `assetlinks.json`.
+
 ## Publish it
 
 The app is static files. Host the folder on any HTTPS host. For GitHub Pages: push the repository, then under **Settings → Pages** choose **GitHub Actions** as the source. The included workflow does the rest. Add your published address to your API key restriction and OAuth origins.

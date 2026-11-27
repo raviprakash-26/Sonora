@@ -4,3 +4,10 @@ _site/
 .DS_Store
 *.mp3
 *.log
+*.p12
+*.jks
+*.keystore
+*signing-key*
+android/.gradle/
+android/build/
+android/app/build/

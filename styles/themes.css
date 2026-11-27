@@ -1,0 +1,43 @@
+/*
+  A theme is a room: a base colour, two lights (--a, --b) and the tint of the glass.
+  To add one, copy a block, add its id to THEMES in src/ui/views/settings.js, and open a pull request.
+*/
+[data-theme="dusk"] {
+  --bg: #0e1b2c; --bg-2: #172740; --ink: #eef4fc; --muted: #a9b9d1;
+  --a: #ffbc70; --b: #ff6f8e; --on-a: #1d1208;
+  --glass: rgb(160 195 245 / 0.075); --edge: rgb(200 222 255 / 0.15); --sheen: rgb(255 255 255 / 0.09);
+  --hover: rgb(180 210 255 / 0.1); --track: rgb(200 222 255 / 0.22); --solid: #1b2c47;
+  color-scheme: dark;
+}
+
+[data-theme="reef"] {
+  --bg: #042329; --bg-2: #07363c; --ink: #e8fbf7; --muted: #99c4bf;
+  --a: #62efcf; --b: #4ba6ff; --on-a: #032521;
+  --glass: rgb(140 240 222 / 0.065); --edge: rgb(170 245 232 / 0.15); --sheen: rgb(220 255 250 / 0.09);
+  --hover: rgb(160 245 230 / 0.1); --track: rgb(170 245 232 / 0.22); --solid: #0b3b41;
+  color-scheme: dark;
+}
+
+[data-theme="ember"] {
+  --bg: #200f14; --bg-2: #361820; --ink: #fdf0ec; --muted: #cdaaa8;
+  --a: #ff9162; --b: #e84a82; --on-a: #26090a;
+  --glass: rgb(255 185 170 / 0.07); --edge: rgb(255 205 192 / 0.15); --sheen: rgb(255 232 225 / 0.09);
+  --hover: rgb(255 195 180 / 0.1); --track: rgb(255 205 192 / 0.22); --solid: #3b1d26;
+  color-scheme: dark;
+}
+
+[data-theme="graphite"] {
+  --bg: #1a1c21; --bg-2: #282b32; --ink: #f3f4f6; --muted: #adb2bd;
+  --a: #e6ebf5; --b: #8493b3; --on-a: #14161b;
+  --glass: rgb(255 255 255 / 0.05); --edge: rgb(255 255 255 / 0.12); --sheen: rgb(255 255 255 / 0.08);
+  --hover: rgb(255 255 255 / 0.08); --track: rgb(255 255 255 / 0.2); --solid: #2c2f37;
+  color-scheme: dark;
+}
+
+[data-theme="daylight"] {
+  --bg: #dbe5ee; --bg-2: #eef3f8; --ink: #122031; --muted: #46586d;
+  --a: #2751cf; --b: #f0714c; --on-a: #ffffff;
+  --glass: rgb(255 255 255 / 0.55); --edge: rgb(255 255 255 / 0.85); --sheen: rgb(255 255 255 / 0.7);
+  --hover: rgb(30 70 120 / 0.08); --track: rgb(18 32 49 / 0.2); --solid: #f6f9fc;
+  color-scheme: light;
+}

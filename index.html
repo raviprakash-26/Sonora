@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en" data-theme="dusk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.youtube.com https://accounts.google.com; frame-src https://www.youtube.com https://accounts.google.com; img-src 'self' blob: data: https://i.ytimg.com; media-src 'self' blob:; connect-src 'self' https://www.googleapis.com https://www.youtube.com https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self'; object-src 'none'; base-uri 'self'">
+  <!-- YouTube's player needs the Referer header to identify the app. Do not set this to no-referrer. -->
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#0e1b2c">
+  <meta name="description" content="An open-source player for your music files, YouTube and YouTube Music.">
+  <title>Afterglow</title>
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles/themes.css">
+  <link rel="stylesheet" href="styles/app.css">
+  <script type="module" src="src/main.js"></script>
+</head>
+<body>
+  <div id="app" data-mode="empty">
+    <div class="ambient" aria-hidden="true"></div>
+
+    <header class="top">
+      <p class="brand"><span class="brand-mark" aria-hidden="true"></span>Afterglow</p>
+      <form id="search-form" class="search glass" role="search">
+        <span data-icon-name="search"></span>
+        <input id="search-input" type="search" autocomplete="off" spellcheck="false" placeholder="Search, or paste a YouTube link" aria-label="Search your music and YouTube, or paste a YouTube link">
+        <button type="submit" class="button primary">Search</button>
+      </form>
+      <p id="status" role="status"></p>
+    </header>
+
+    <nav class="rail glass" aria-label="Sections">
+      <button type="button" data-view="library" data-icon-name="music"><span>Your music</span></button>
+      <button type="button" data-view="search" data-icon-name="video"><span>YouTube</span></button>
+      <button type="button" data-view="playlists" data-icon-name="list"><span>Playlists</span></button>
+      <button type="button" data-view="queue" data-icon-name="next" class="queue-tab"><span>Queue</span></button>
+      <button type="button" data-view="settings" data-icon-name="sliders"><span>Settings</span></button>
+    </nav>
+
+    <main class="glass">
+      <div id="view"></div>
+      <div class="drop" aria-hidden="true"><p>Drop to add to your music</p></div>
+    </main>
+
+    <aside class="stage glass" aria-label="Now playing">
+      <div id="screen" class="screen" data-mode="empty">
+        <div id="youtube" class="youtube"></div>
+        <div class="local">
+          <div id="art"></div>
+          <canvas id="spectrum" aria-hidden="true"></canvas>
+        </div>
+        <div class="idle" aria-hidden="true"><span></span></div>
+      </div>
+      <div class="now">
+        <div class="now-text">
+          <h2 id="now-title"></h2>
+          <p id="now-artist"></p>
+          <p id="now-source"></p>
+        </div>
+        <div id="now-actions"></div>
+      </div>
+      <section class="upcoming" aria-labelledby="up-next-title">
+        <header>
+          <h3 id="up-next-title">Queue</h3>
+          <button type="button" id="clear-queue" class="text-button" hidden>Clear upcoming</button>
+        </header>
+        <div id="up-next"></div>
+      </section>
+    </aside>
+
+    <footer class="transport glass" aria-label="Playback controls">
+      <div class="bar-track">
+        <span id="bar-cover"></span>
+        <span class="row-text"><span id="bar-title" class="row-title"></span><span id="bar-artist" class="row-artist"></span></span>
+      </div>
+      <div class="bar-center">
+        <div id="controls"></div>
+        <div class="timeline">
+          <span id="time"></span>
+          <div class="seek">
+            <canvas id="wave" aria-hidden="true"></canvas>
+            <input id="seek-input" type="range" min="0" max="1000" value="0" aria-label="Seek" disabled>
+          </div>
+          <span id="duration"></span>
+        </div>
+      </div>
+      <div id="extras"></div>
+    </footer>
+  </div>
+
+  <p id="toast" class="toast" role="status" aria-live="polite"></p>
+  <input id="file-input" type="file" accept="audio/*,.mp3,.m4a,.aac,.ogg,.opus,.flac,.wav" multiple hidden>
+  <input id="folder-input" type="file" webkitdirectory multiple hidden>
+  <noscript>Afterglow needs JavaScript to play music.</noscript>
+</body>
+</html>

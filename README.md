@@ -1,0 +1,104 @@
+# Afterglow
+
+An open-source player for your own music files, YouTube and YouTube Music. Everything plays inside the app, with glass panels and a glow that takes its colour from the cover art.
+
+No server, no accounts of its own, no tracking, no build step and no runtime dependencies.
+
+![Afterglow playing a local file in the Dusk theme](docs/preview.png)
+
+## What it does
+
+- **Your files:** add MP3s (also M4A, FLAC, OGG, WAV where the browser supports them) by picking files, picking a folder or dropping them on the window. Reads titles, artists, albums and cover art from ID3 tags. Waveform seek bar and a spectrum display.
+- **YouTube and YouTube Music:** paste a song, video or playlist link. Add an API key to search. Connect a Google account to import your playlists and liked music.
+- **One queue:** mix files and videos, shuffle, repeat, play next, save playlists, mark favourites.
+- **Lyrics:** shows lyrics saved in a file's tags, and follows along when they are time-stamped (LRC).
+- **Equaliser** for your own files, with presets. **Sleep timer** for everything.
+- **Playlist order:** drag songs, or use Move up and Move down in a song's menu.
+- **Five themes:** Dusk, Reef, Ember, Graphite and Daylight, with adjustable glow and glass blur.
+- Keyboard shortcuts, desktop and phone layouts, installable as a web app.
+
+## Run it
+
+You need [Node.js](https://nodejs.org) 20 or newer.
+
+```bash
+npm start
+```
+
+Open <http://localhost:5173>. There is nothing to install first.
+
+Do not open `index.html` directly from disk: YouTube's player refuses to run without a web address.
+
+## Connect YouTube
+
+Pasting links works straight away. The rest needs your own free Google Cloud project.
+
+### Search (API key)
+
+1. Open the [Google Cloud console](https://console.cloud.google.com/) and create a project.
+2. Enable **YouTube Data API v3**.
+3. Under **Credentials**, create an **API key**.
+4. Restrict the key to the YouTube Data API v3 and to your site's address (`http://localhost:5173/*` while developing).
+5. Paste it in **Settings → YouTube search**.
+
+The default quota allows 100 searches a day, with a separate allowance of 10,000 units for other requests. See [Google's quota page](https://developers.google.com/youtube/data/determine_quota_cost).
+
+### Your playlists (OAuth client ID)
+
+1. In the same project, set up the OAuth consent screen. While it is in testing, add yourself as a test user.
+2. Create an **OAuth client ID** of type **Web application**.
+3. Add your site's address (for example `http://localhost:5173`) as an **Authorised JavaScript origin**.
+4. Paste the ID in **Settings**, press **Save**, then **Connect Google account**.
+
+Access is read-only (`youtube.readonly`). The token is kept in memory and forgotten when you close the tab. Offering sign-in to the public requires Google to verify your app.
+
+YouTube Music has no official public API of its own. Afterglow reaches it through YouTube: its links open here, its tracks are found by the "Music only" search, and playlists on your account are imported through the YouTube Data API. YouTube Music's own library, recommendations and uploads are not available.
+
+## What YouTube playback will not do
+
+These follow the [YouTube API developer policies](https://developers.google.com/youtube/terms/developer-policies) and [required minimum functionality](https://developers.google.com/youtube/terms/required-minimum-functionality). Please do not send pull requests that work around them.
+
+| Not supported | Why |
+| --- | --- |
+| Audio-only YouTube playback, or covering the video | The player must stay visible and unobstructed, at least 200 × 200 |
+| Background playback of YouTube | Videos pause when the tab is hidden and resume when you return |
+| Downloading, MP3 conversion, offline YouTube | Not allowed |
+| Removing ads or YouTube's logo and links | The player is used unmodified. Clicking YouTube's own logo or title inside it can open youtube.com |
+
+Some owners block embedding. Afterglow says so and skips to the next track.
+
+Your own audio files have none of these limits. The equaliser and lyrics apply to your files only.
+
+## Publish it
+
+The app is static files. Host the folder on any HTTPS host. For GitHub Pages: push the repository, then under **Settings → Pages** choose **GitHub Actions** as the source. The included workflow does the rest. Add your published address to your API key restriction and OAuth origins.
+
+If you publish a copy for other people, you are the API client under YouTube's terms: add your own privacy policy and read the policies above.
+
+## Where data lives
+
+Music files are copied into the browser's IndexedDB, along with playlists and the queue. Settings, including your API key and client ID, are in localStorage. Clearing the site's data removes all of it, so keep your original files. YouTube details older than 30 days are refreshed or cleared.
+
+## Project layout
+
+```
+index.html            page shell and security policy
+styles/               themes.css (colours) and app.css (layout, glass, glow)
+src/core/             queue, ID3 reader, link parser, storage, library
+src/players/          local audio engine, YouTube engine, shared controller
+src/services/         YouTube Data API and Google sign-in
+src/ui/               player, track rows, views
+tests/                unit tests (npm test)
+```
+
+## Known limits
+
+- Tested in Chromium. Firefox, Safari and real phones still need testing; some phones may stop local audio when the screen locks.
+- Lyrics, cover art and text tags are read from ID3 only. Other formats play but take their names from the file name.
+- The bundled fonts cover Latin text. Other scripts, such as Tamil, use your system font.
+
+## Licence
+
+Code: [MIT](LICENSE). Fonts: Bricolage Grotesque and Instrument Sans under the SIL Open Font License, included in `assets/fonts/`.
+
+Afterglow is an independent project and is not affiliated with or endorsed by YouTube or Google.

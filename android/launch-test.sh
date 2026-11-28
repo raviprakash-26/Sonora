@@ -21,7 +21,8 @@ adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.L
 ready=false
 for _ in $(seq 1 300); do
   ready_line="$(adb logcat -d -s SONORA:I | grep -E 'SONORA_ADGUARD_FILTERING_READY: rules=[1-9][0-9]*' | tail -1 || true)"
-  if [ -n "$ready_line" ]; then
+  background_line="$(adb logcat -d -s SONORA:I | grep 'SONORA_BACKGROUND_PLAYBACK_READY:' | tail -1 || true)"
+  if [ -n "$ready_line" ] && [ -n "$background_line" ]; then
     ready=true
     break
   fi
@@ -41,7 +42,7 @@ for _ in $(seq 1 300); do
 done
 
 if [ "$ready" != true ]; then
-  echo "::error::AdGuard did not report a filtering engine with a nonzero active rule count."
+  echo "::error::AdGuard and the background playback helper did not both initialize."
   adb logcat -d | grep -E "SONORA|Gecko|FATAL EXCEPTION" | tail -220
   exit 1
 fi
@@ -54,4 +55,5 @@ if ! echo "$front" | grep -q "$pkg"; then
 fi
 
 echo "$ready_line"
-echo "SONORA launched with AdGuard filtering engine and active rules."
+echo "$background_line"
+echo "SONORA launched with AdGuard filtering and background playback extensions installed."

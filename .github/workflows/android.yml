@@ -80,7 +80,7 @@ jobs:
           );
           replaceExactly(
             'Extension/src/background/index.ts',
-          "    App.init();\n    isInitialized = true;"
+          "    App.init();\n    isInitialized = true;",
             [
               '    void App.init().catch(async (error: unknown) => {',
               '        const message = error instanceof Error ? error.message : String(error);',

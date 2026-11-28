@@ -6,6 +6,14 @@ pkg=io.github.raviprakash26.sonora
 activity="$pkg/.MainActivity"
 
 adb install -r "$apk"
+
+# Android 13+ requires an explicit runtime notification permission. Grant it in CI
+# so the system permission dialog does not obscure the foreground-activity assertion.
+api_level="$(adb shell getprop ro.build.version.sdk | tr -d '\\r')"
+if [ "$api_level" -ge 33 ]; then
+  adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS
+fi
+
 adb logcat -c
 echo "--- opening SONORA"
 adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$activity"

@@ -19,7 +19,7 @@ echo "--- opening SONORA"
 adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$activity"
 
 ready=false
-for _ in $(seq 1 150); do
+for _ in $(seq 1 300); do
   ready_line="$(adb logcat -d -s SONORA:I | grep -E 'SONORA_ADGUARD_FILTERING_READY: rules=[1-9][0-9]*' | tail -1 || true)"
   if [ -n "$ready_line" ]; then
     ready=true

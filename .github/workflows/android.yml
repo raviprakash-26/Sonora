@@ -72,6 +72,53 @@ jobs:
           }
           replaceExactly(
             'Extension/src/background/app/app-common.ts',
+            'export abstract class AppCommon {',
+            [
+              'const sendSonoraNativeMessage = async (message: Record<string, unknown>): Promise<boolean> => {',
+              '    let lastError: unknown;',
+              '    for (let attempt = 0; attempt < 12; attempt += 1) {',
+              '        try {',
+              "            await browser.runtime.sendNativeMessage('sonora', message);",
+              '            return true;',
+              '        } catch (error) {',
+              '            lastError = error;',
+              '            await new Promise((resolve) => setTimeout(resolve, 500));',
+              '        }',
+              '    }',
+              "    console.warn('[SONORA_ADGUARD_NATIVE_MESSAGE_FAILED]', lastError);",
+              '    return false;',
+              '};',
+              '',
+              'const reportSonoraStartup = async (stage: string): Promise<void> => {',
+              "    await sendSonoraNativeMessage({ type: 'STARTUP_PROGRESS', stage });",
+              '};',
+              '',
+              'export abstract class AppCommon {'
+            ].join(String.fromCharCode(10))
+          );
+          replaceExactly('Extension/src/background/app/app-common.ts', '        await engine.api.initStorage();', [
+            '        await engine.api.initStorage();',
+            "        await reportSonoraStartup('storage-ready');"
+          ].join(String.fromCharCode(10)));
+          replaceExactly('Extension/src/background/app/app-common.ts', '        const runInfo = await getRunInfo();', [
+            '        const runInfo = await getRunInfo();',
+            "        await reportSonoraStartup('run-info-ready');"
+          ].join(String.fromCharCode(10)));
+          replaceExactly('Extension/src/background/app/app-common.ts', '        await SettingsApi.init();', [
+            '        await SettingsApi.init();',
+            "        await reportSonoraStartup('settings-ready');"
+          ].join(String.fromCharCode(10)));
+          replaceExactly('Extension/src/background/app/app-common.ts', '        await this.initFiltersApi(isInstall, isUpdate);', [
+            '        await this.initFiltersApi(isInstall, isUpdate);',
+            "        await reportSonoraStartup('filters-api-ready');"
+          ].join(String.fromCharCode(10)));
+          replaceExactly('Extension/src/background/app/app-common.ts', '            await CommonFilterApi.initDefaultFilters(true);', [
+            "            await reportSonoraStartup('default-filters-start');",
+            '            await CommonFilterApi.initDefaultFilters(true);',
+            "            await reportSonoraStartup('default-filters-ready');"
+          ].join(String.fromCharCode(10)));
+          replaceExactly(
+            'Extension/src/background/app/app-common.ts',
             '            await PagesApi.openPostInstallPage();',
             [
               '            // SONORA embeds one GeckoView tab; skip only AdGuard\'s optional onboarding tab.',
@@ -101,19 +148,15 @@ jobs:
             'Extension/src/background/app/app-common.ts',
             '        await engine.start();',
             [
+              "        await reportSonoraStartup('engine-start');",
               '        await engine.start();',
+              "        await reportSonoraStartup('engine-started');",
               '',
-              '        // Report real engine startup, not just WebExtension installation.',
-              '        try {',
-              "            await browser.runtime.sendNativeMessage('sonora', {",
-              "                type: 'FILTERING_READY',",
-              '                rulesCount: engine.api.getRulesCount(),',
-              '                filteringEnabled: !SettingsApi.getSetting(SettingOption.DisableFiltering),',
-              '            });',
-              '        } catch (error) {',
-              "            logger.warn('[SONORA] Could not notify Android that filtering is ready:', error);",
-              '        }'
-            ].join('\n')
+              '        // Report real engine startup and the actual active rule count.',
+              '        const rulesCount = engine.api.getRulesCount();',
+              '        const filteringEnabled = !SettingsApi.getSetting(SettingOption.DisableFiltering);',
+              "        await sendSonoraNativeMessage({ type: 'FILTERING_READY', rulesCount, filteringEnabled });"
+            ].join(String.fromCharCode(10))
           );
           console.log('Applied SONORA GeckoView startup and filtering-ready bridge patches.');
           NODE

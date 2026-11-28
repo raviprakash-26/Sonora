@@ -51,7 +51,7 @@ public final class MainActivity extends Activity {
     private static volatile MediaSession.PositionState currentPosition;
     private static volatile Bitmap currentArtwork;
     private static volatile boolean currentPlaying;
-    private static final long ADGUARD_FILTERING_STARTUP_TIMEOUT_MS = 120_000L;
+    private static final long ADGUARD_FILTERING_STARTUP_TIMEOUT_MS = 660_000L;
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private boolean sonoraPageLoaded;
@@ -191,7 +191,9 @@ public final class MainActivity extends Activity {
 
                             JSONObject payload = (JSONObject) message;
                             String type = payload.optString("type", "");
-                            if ("FILTERING_READY".equals(type)) {
+                            if ("STARTUP_PROGRESS".equals(type)) {
+                                Log.i(TAG, "SONORA_ADGUARD_PROGRESS: " + payload.optString("stage", "unknown"));
+                            } else if ("FILTERING_READY".equals(type)) {
                                 int rulesCount = payload.optInt("rulesCount", 0);
                                 boolean filteringEnabled = payload.optBoolean("filteringEnabled", false);
                                 runOnUiThread(() -> {

@@ -56,7 +56,7 @@ globalThis.document = { hidden: false };
 
 function player() {
   const calls = [];
-  const engine = { load: async (item, o) => calls.push(['load', item.id, o.autoplay]), pause: () => calls.push(['pause']), stop() {}, setVolume() {}, seek() {}, play() {} };
+  const engine = { load: async (item, o) => calls.push(['load', item.id, o.autoplay]), pause: () => calls.push(['pause']), stop() {}, setVolume() {}, seek() {}, play: () => calls.push(['play']) };
   let time = 0;
   const controller = new Controller(new Queue(), 80, false, () => time);
   controller.connect({ local: engine, youtube: engine });
@@ -93,6 +93,7 @@ test('disabled background playback keeps the previous hide-and-resume behavior',
   controller.onVisibility(false);
   assert.deepEqual(calls, [['pause'], ['play']]);
   assert.equal(controller.resumeOnReturn, false);
+  globalThis.document.hidden = false;
 });
 
 test('sleep timer pauses only once its time has passed', () => {

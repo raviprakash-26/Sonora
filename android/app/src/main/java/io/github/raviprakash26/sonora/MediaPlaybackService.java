@@ -15,6 +15,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.view.KeyEvent;
 
 import org.mozilla.geckoview.MediaSession.Metadata;
 import org.mozilla.geckoview.MediaSession.PositionState;
@@ -106,13 +107,11 @@ public final class MediaPlaybackService extends Service {
             }
 
             @Override public void onSkipToNext() {
-                org.mozilla.geckoview.MediaSession current = browserSession;
-                if (current != null) current.nextTrack();
+                skipToNext();
             }
 
             @Override public void onSkipToPrevious() {
-                org.mozilla.geckoview.MediaSession current = browserSession;
-                if (current != null) current.previousTrack();
+                skipToPrevious();
             }
 
             @Override public void onSeekTo(long positionMs) {
@@ -135,6 +134,58 @@ public final class MediaPlaybackService extends Service {
                 .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                 .build());
         platformSession.setActive(true);
+    }
+
+    /**
+     * Bluetooth earbuds commonly report right/left double-tap gestures as
+     * KEYCODE_MEDIA_NEXT / KEYCODE_MEDIA_PREVIOUS. Handle those explicitly so
+     * the active SONORA queue receives the command even while the screen is locked.
+     */
+    @Override
+    public boolean onMediaButtonEvent(Intent mediaButtonIntent) {
+        if (mediaButtonIntent == null) return false;
+
+        final KeyEvent event;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            event = mediaButtonIntent.getParcelableExtra(Intent.EXTRA_KEY_EVENT, KeyEvent.class);
+        } else {
+            event = mediaButtonIntent.getParcelableExtra(Intent.EXTRA_KEY_EVENT);
+        }
+        if (event == null) return super.onMediaButtonEvent(mediaButtonIntent);
+
+        MediaButtonCommand command = MediaButtonCommand.fromKeyCode(event.getKeyCode());
+        if (command == MediaButtonCommand.NONE) {
+            return super.onMediaButtonEvent(mediaButtonIntent);
+        }
+
+        // Process only the initial key-down. The matching key-up and hardware
+        // repeats are consumed so holding a button cannot skip multiple tracks.
+        if (event.getAction() != KeyEvent.ACTION_DOWN || event.getRepeatCount() > 0) {
+            return true;
+        }
+
+        if (command == MediaButtonCommand.NEXT) {
+            skipToNext();
+        } else {
+            skipToPrevious();
+        }
+        return true;
+    }
+
+    private void skipToNext() {
+        org.mozilla.geckoview.MediaSession current = browserSession;
+        if (current != null) {
+            Log.i("SONORA", "SONORA_EARBUD_COMMAND: next");
+            current.nextTrack();
+        }
+    }
+
+    private void skipToPrevious() {
+        org.mozilla.geckoview.MediaSession current = browserSession;
+        if (current != null) {
+            Log.i("SONORA", "SONORA_EARBUD_COMMAND: previous");
+            current.previousTrack();
+        }
     }
 
     @Override

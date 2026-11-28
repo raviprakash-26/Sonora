@@ -43,7 +43,7 @@ export const getValue = (key) => run('kv', 'readonly', (tx) => tx.objectStore('k
 export const setValue = (key, value) => run('kv', 'readwrite', (tx) => tx.objectStore('kv').put(value, key));
 
 const SETTINGS_KEY = 'afterglow.settings';
-const DEFAULTS = { theme: 'dusk', artworkColor: true, glow: 70, blur: 24, volume: 80, muted: false, eq: [0, 0, 0, 0, 0], apiKey: '', clientId: '' };
+const DEFAULTS = { theme: 'dusk', artworkColor: true, glow: 70, blur: 24, volume: 80, muted: false, backgroundPlayback: true, eq: [0, 0, 0, 0, 0], apiKey: '', clientId: '' };
 
 export function loadSettings() {
   try {

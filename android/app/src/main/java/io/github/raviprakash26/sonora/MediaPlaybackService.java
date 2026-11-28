@@ -16,6 +16,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.view.KeyEvent;
+import android.util.Log;
 
 import org.mozilla.geckoview.MediaSession.Metadata;
 import org.mozilla.geckoview.MediaSession.PositionState;
@@ -90,6 +91,39 @@ public final class MediaPlaybackService extends Service {
         platformSession.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS
                 | MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS);
         platformSession.setCallback(new MediaSession.Callback() {
+            /**
+             * Bluetooth earbuds report their right/left double-tap gestures as
+             * KEYCODE_MEDIA_NEXT / KEYCODE_MEDIA_PREVIOUS on standard Android devices.
+             */
+            @Override public boolean onMediaButtonEvent(Intent mediaButtonIntent) {
+                if (mediaButtonIntent == null) return false;
+
+                final KeyEvent event;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    event = mediaButtonIntent.getParcelableExtra(Intent.EXTRA_KEY_EVENT, KeyEvent.class);
+                } else {
+                    event = mediaButtonIntent.getParcelableExtra(Intent.EXTRA_KEY_EVENT);
+                }
+                if (event == null) return super.onMediaButtonEvent(mediaButtonIntent);
+
+                MediaButtonCommand command = MediaButtonCommand.fromKeyCode(event.getKeyCode());
+                if (command == MediaButtonCommand.NONE) {
+                    return super.onMediaButtonEvent(mediaButtonIntent);
+                }
+
+                // Handle only the first key-down; consume key-up and repeats.
+                if (event.getAction() != KeyEvent.ACTION_DOWN || event.getRepeatCount() > 0) {
+                    return true;
+                }
+
+                if (command == MediaButtonCommand.NEXT) {
+                    skipToNext();
+                } else {
+                    skipToPrevious();
+                }
+                return true;
+            }
+
             @Override public void onPlay() {
                 org.mozilla.geckoview.MediaSession current = browserSession;
                 if (current != null) current.play();
@@ -134,42 +168,6 @@ public final class MediaPlaybackService extends Service {
                 .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                 .build());
         platformSession.setActive(true);
-    }
-
-    /**
-     * Bluetooth earbuds commonly report right/left double-tap gestures as
-     * KEYCODE_MEDIA_NEXT / KEYCODE_MEDIA_PREVIOUS. Handle those explicitly so
-     * the active SONORA queue receives the command even while the screen is locked.
-     */
-    @Override
-    public boolean onMediaButtonEvent(Intent mediaButtonIntent) {
-        if (mediaButtonIntent == null) return false;
-
-        final KeyEvent event;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            event = mediaButtonIntent.getParcelableExtra(Intent.EXTRA_KEY_EVENT, KeyEvent.class);
-        } else {
-            event = mediaButtonIntent.getParcelableExtra(Intent.EXTRA_KEY_EVENT);
-        }
-        if (event == null) return super.onMediaButtonEvent(mediaButtonIntent);
-
-        MediaButtonCommand command = MediaButtonCommand.fromKeyCode(event.getKeyCode());
-        if (command == MediaButtonCommand.NONE) {
-            return super.onMediaButtonEvent(mediaButtonIntent);
-        }
-
-        // Process only the initial key-down. The matching key-up and hardware
-        // repeats are consumed so holding a button cannot skip multiple tracks.
-        if (event.getAction() != KeyEvent.ACTION_DOWN || event.getRepeatCount() > 0) {
-            return true;
-        }
-
-        if (command == MediaButtonCommand.NEXT) {
-            skipToNext();
-        } else {
-            skipToPrevious();
-        }
-        return true;
     }
 
     private void skipToNext() {

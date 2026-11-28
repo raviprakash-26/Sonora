@@ -61,7 +61,19 @@ export class YouTubeApi {
     if (!response.ok) {
       const reason = body.error?.errors?.[0]?.reason;
       if (response.status === 401) throw new YouTubeError('Your Google sign-in expired. Connect again in Settings.', 'auth');
-      const known = reason === 'keyInvalid' && viaRelay ? 'Search is not set up correctly on this site.' : REASONS[reason];
+
+      // Google reports service-level API access failures as 403 forbidden / ACCESS_DENIED.
+      // Make the shared-relay case actionable without exposing any credential details.
+      const service = body.error?.details?.find((detail) =>
+        detail['@type'] === 'type.googleapis.com/google.rpc.ErrorInfo')?.metadata?.service;
+      const relayAccessDenied = viaRelay && response.status === 403
+        && (reason === 'forbidden' || body.error?.status === 'PERMISSION_DENIED')
+        && service === 'youtube.googleapis.com';
+      const known = relayAccessDenied
+        ? 'SONORA’s shared YouTube API key is being denied access by Google. In the Google Cloud project that owns this key, make sure YouTube Data API v3 is enabled and the key’s API restrictions allow it. Then update YOUTUBE_API_KEY in Vercel with a working key and redeploy.'
+        : reason === 'keyInvalid' && viaRelay
+          ? 'SONORA’s shared YouTube API key is invalid. Update YOUTUBE_API_KEY in Vercel with a valid key and redeploy.'
+          : REASONS[reason];
       throw new YouTubeError(known ?? body.error?.message ?? `YouTube returned error ${response.status}.`, reason);
     }
     return body;

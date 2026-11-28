@@ -150,8 +150,8 @@ public final class MainActivity extends Activity {
                     return GeckoResult.fromValue(
                             GeckoSession.PermissionDelegate.ContentPermission.VALUE_DENY);
                 }
-                return GeckoResult.fromValue(
-                        GeckoSession.PermissionDelegate.ContentPermission.VALUE_DENY);
+                // Leave unrelated site permissions to GeckoView's default handling.
+                return null;
             }
         });
         sharedSession.setPromptDelegate(new FilePickerDelegate());

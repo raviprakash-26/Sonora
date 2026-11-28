@@ -17,6 +17,7 @@ import android.os.Looper;
 import android.provider.OpenableColumns;
 import android.util.Log;
 import android.view.Window;
+import android.view.WindowInsets;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
@@ -68,11 +69,42 @@ public final class MainActivity extends Activity {
         window.setStatusBarColor(0xFF0E1B2C);
         window.setNavigationBarColor(0xFF0E1B2C);
 
+        // Android 15+ enforces edge-to-edge for apps targeting API 35+.
+        // Keep the native player viewport inside the system-bar safe area so
+        // the status icons never overlap SONORA's search/header controls.
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(0xFF0E1B2C);
+
         geckoView = new GeckoView(this);
-        geckoView.setLayoutParams(new FrameLayout.LayoutParams(
+        FrameLayout.LayoutParams webParams = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT));
-        setContentView(geckoView);
+                FrameLayout.LayoutParams.MATCH_PARENT);
+        root.addView(geckoView, webParams);
+
+        root.setOnApplyWindowInsetsListener((view, insets) -> {
+            final int topInset;
+            final int bottomInset;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                topInset = insets.getInsets(
+                        WindowInsets.Type.statusBars() | WindowInsets.Type.displayCutout()).top;
+                bottomInset = insets.getInsets(WindowInsets.Type.navigationBars()).bottom;
+            } else {
+                topInset = insets.getSystemWindowInsetTop();
+                bottomInset = insets.getSystemWindowInsetBottom();
+            }
+
+            FrameLayout.LayoutParams params =
+                    (FrameLayout.LayoutParams) geckoView.getLayoutParams();
+            if (params.topMargin != topInset || params.bottomMargin != bottomInset) {
+                params.topMargin = topInset;
+                params.bottomMargin = bottomInset;
+                geckoView.setLayoutParams(params);
+            }
+            return insets;
+        });
+
+        setContentView(root);
+        root.requestApplyInsets();
 
         requestNotificationPermission();
         initializeGecko();

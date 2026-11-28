@@ -250,6 +250,77 @@ jobs:
           }
           console.log('Prepared SONORA background helper with MIT license and iframe-aware MAIN-world injection.');
           NODE
+      - name: Prepare the native earbud and lock-screen media-control bridge
+        run: |
+          extension_dir="$GITHUB_WORKSPACE/android/app/src/main/assets/media-controls"
+          mkdir -p "$extension_dir"
+          cat > "$extension_dir/manifest.json" <<'JSON'
+          {
+            "manifest_version": 2,
+            "name": "SONORA Native Media Controls",
+            "version": "1.0",
+            "description": "Routes Android media-button events to SONORA's playback queue.",
+            "browser_specific_settings": {
+              "gecko": {
+                "id": "sonora-media-controls@raviprakash26.github.io",
+                "strict_min_version": "142.0"
+              }
+            },
+            "content_scripts": [
+              {
+                "matches": ["https://raviprakash-26.github.io/afterglow/*"],
+                "js": ["media-controls.js"],
+                "run_at": "document_start"
+              }
+            ],
+            "permissions": [
+              "nativeMessaging",
+              "nativeMessagingFromContent",
+              "geckoViewAddons"
+            ]
+          }
+          JSON
+          cat > "$extension_dir/media-controls.js" <<'JS'
+          (() => {
+            if (!globalThis.browser?.runtime?.connectNative) {
+              console.error("[SONORA_MEDIA_CONTROLS] Native messaging is unavailable.");
+              return;
+            }
+
+            const port = browser.runtime.connectNative("sonora");
+            port.onMessage.addListener((message) => {
+              if (message?.type !== "MEDIA_COMMAND") return;
+              const command = message.command;
+              if (!["next", "previous"].includes(command)) return;
+              window.postMessage({
+                source: "sonora-native-media-controls",
+                command
+              }, location.origin);
+            });
+            port.onDisconnect.addListener(() => {
+              console.warn("[SONORA_MEDIA_CONTROLS] Native media-control port disconnected.");
+            });
+            port.postMessage({ type: "MEDIA_CONTROLS_READY" });
+          })();
+          JS
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const dir = process.env.GITHUB_WORKSPACE + '/android/app/src/main/assets/media-controls';
+          const manifest = JSON.parse(fs.readFileSync(dir + '/manifest.json', 'utf8'));
+          const script = fs.readFileSync(dir + '/media-controls.js', 'utf8');
+          const required = ['nativeMessaging', 'nativeMessagingFromContent', 'geckoViewAddons'];
+          if (manifest.browser_specific_settings.gecko.id !== 'sonora-media-controls@raviprakash26.github.io') {
+            throw new Error('Unexpected SONORA media controls extension ID');
+          }
+          for (const permission of required) {
+            if (!manifest.permissions.includes(permission)) throw new Error('Missing ' + permission);
+          }
+          if (!script.includes('browser.runtime.connectNative("sonora")')
+              || !script.includes('sonora-native-media-controls')) {
+            throw new Error('SONORA native media-control bridge is incomplete');
+          }
+          console.log('Prepared SONORA native media-control extension.');
+          NODE
       - name: Install Android 17 preview SDK
         run: |
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
@@ -332,6 +403,10 @@ jobs:
               || { echo "::error::Background playback script missing from $apk"; exit 1; }
             unzip -l "$apk" | grep -F 'assets/background-playback/LICENSE' \
               || { echo "::error::Background playback MIT license missing from $apk"; exit 1; }
+            unzip -l "$apk" | grep -F 'assets/media-controls/manifest.json' \
+              || { echo "::error::Native media controls manifest missing from $apk"; exit 1; }
+            unzip -l "$apk" | grep -F 'assets/media-controls/media-controls.js' \
+              || { echo "::error::Native media controls script missing from $apk"; exit 1; }
             "$tools/apksigner" verify --verbose --print-certs "$apk" > "$RUNNER_TEMP/signature-$abi.txt"
             printf '%s\n' "$badging" | grep -q "package: name='io.github.raviprakash26.sonora'" \
               || { echo "::error::Unexpected Android package in $apk"; exit 1; }

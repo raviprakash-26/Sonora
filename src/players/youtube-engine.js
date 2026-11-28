@@ -37,6 +37,7 @@ export class YouTubeEngine {
     this.readyPromise = null;
     this.token = 0;
     this.videoId = null;
+    this.endedVideoId = null;
     this.volume = 80;
     this.muted = false;
   }
@@ -76,6 +77,11 @@ export class YouTubeEngine {
       });
     }
     const state = { 0: 'ended', 1: 'playing', 2: 'paused', 3: 'buffering', 5: 'paused' }[code];
+    if (state === 'ended') {
+      // Ignore duplicate ENDED events so one completed video cannot skip two queue items.
+      if (this.endedVideoId === this.videoId) return;
+      this.endedVideoId = this.videoId;
+    }
     if (state) this.events.state(this, state);
   }
 
@@ -90,6 +96,7 @@ export class YouTubeEngine {
     }
     if (token !== this.token) return;
     this.videoId = item.id;
+    this.endedVideoId = null;
     this.setVolume(this.volume, this.muted);
     const request = { videoId: item.id, startSeconds: start };
     // SONORA can allow background playback when the user enables it in Settings.

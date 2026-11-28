@@ -43,11 +43,13 @@ public final class MainActivity extends Activity {
     private static final String TAG = "SONORA";
     private static final String ADGUARD_ASSET_URI = "resource://android/assets/adguard/";
     private static final String BACKGROUND_PLAYBACK_ASSET_URI = "resource://android/assets/background-playback/";
+    private static final String MEDIA_CONTROLS_ASSET_URI = "resource://android/assets/media-controls/";
     private static final int FILE_PICKER_REQUEST = 4107;
     private static final int NOTIFICATION_PERMISSION_REQUEST = 4108;
 
     private static GeckoRuntime runtime;
     private static GeckoSession sharedSession;
+    private static volatile WebExtension.Port mediaControlsPort;
     private static volatile MediaSession activeMediaSession;
     private static volatile MediaSession.Metadata currentMetadata;
     private static volatile MediaSession.PositionState currentPosition;
@@ -59,6 +61,7 @@ public final class MainActivity extends Activity {
     private boolean sonoraPageLoaded;
     private boolean adGuardStartupComplete;
     private boolean backgroundPlaybackStartupComplete;
+    private boolean mediaControlsStartupComplete;
     private GeckoView geckoView;
     private GeckoSession.PromptDelegate.FilePrompt pendingFilePrompt;
     private GeckoResult<GeckoSession.PromptDelegate.PromptResponse> pendingFileResult;
@@ -149,7 +152,7 @@ public final class MainActivity extends Activity {
                     currentPosition = null;
                     currentArtwork = null;
                     currentPlaying = false;
-                    MediaPlaybackService.stopPlayback(MainActivity.this);
+                    MediaPlaybackService.scheduleStopPlayback(MainActivity.this);
                 }
             }
 
@@ -278,6 +281,55 @@ public final class MainActivity extends Activity {
                     loadSonoraOnce();
                 }), error -> runOnUiThread(() -> reportBackgroundPlaybackStartupFailure(
                         error == null ? "unknown installation error" : error.getMessage())));
+        runtime.getWebExtensionController()
+                .ensureBuiltIn(MEDIA_CONTROLS_ASSET_URI,
+                        getString(R.string.media_controls_extension_id))
+                .accept(extension -> runOnUiThread(() -> {
+                    if (extension == null) {
+                        reportMediaControlsStartupFailure("GeckoView returned no media controls extension");
+                        return;
+                    }
+                    WebExtension.MessageDelegate mediaControlsDelegate = new WebExtension.MessageDelegate() {
+                        @Override
+                        public void onConnect(WebExtension.Port port) {
+                            mediaControlsPort = port;
+                            port.setDelegate(new WebExtension.PortDelegate() {
+                                @Override
+                                public void onPortMessage(Object message, WebExtension.Port fromPort) {
+                                    if (message instanceof JSONObject
+                                            && "MEDIA_CONTROLS_READY".equals(
+                                                    ((JSONObject) message).optString("type", ""))) {
+                                        Log.i(TAG, "SONORA_MEDIA_CONTROLS_READY");
+                                    }
+                                }
+
+                                @Override
+                                public void onDisconnect(WebExtension.Port disconnectedPort) {
+                                    if (mediaControlsPort == disconnectedPort) {
+                                        mediaControlsPort = null;
+                                    }
+                                    Log.w(TAG, "SONORA_MEDIA_CONTROLS_DISCONNECTED");
+                                }
+                            });
+                            Log.i(TAG, "SONORA_MEDIA_CONTROLS_CONNECTED");
+                        }
+                    };
+                    sharedSession.getWebExtensionController()
+                            .setMessageDelegate(extension, mediaControlsDelegate, "sonora");
+                    mediaControlsStartupComplete = true;
+                    Log.i(TAG, "SONORA_MEDIA_CONTROLS_INSTALLED: " + extension.id);
+                    loadSonoraOnce();
+                }), error -> runOnUiThread(() -> reportMediaControlsStartupFailure(
+                        error == null ? "unknown installation error" : error.getMessage())));
+    }
+
+    private void reportMediaControlsStartupFailure(String reason) {
+        mediaControlsStartupComplete = true;
+        Log.e(TAG, "SONORA_MEDIA_CONTROLS_FAILED: " + reason);
+        Toast.makeText(this,
+                "Earbud controls could not connect. Playback will continue.",
+                Toast.LENGTH_LONG).show();
+        loadSonoraOnce();
     }
 
     private void reportBackgroundPlaybackStartupFailure(String reason) {
@@ -300,7 +352,8 @@ public final class MainActivity extends Activity {
 
     private void loadSonoraOnce() {
         if (sonoraPageLoaded || sharedSession == null
-                || !adGuardStartupComplete || !backgroundPlaybackStartupComplete) return;
+                || !adGuardStartupComplete || !backgroundPlaybackStartupComplete
+                || !mediaControlsStartupComplete) return;
         sonoraPageLoaded = true;
         loadSonora();
     }
@@ -308,6 +361,23 @@ public final class MainActivity extends Activity {
     private void loadSonora() {
         if (sharedSession != null) {
             sharedSession.loadUri(getString(R.string.start_url));
+        }
+    }
+
+    public static boolean dispatchMediaCommand(String command) {
+        WebExtension.Port port = mediaControlsPort;
+        if (port == null || command == null) return false;
+        try {
+            JSONObject message = new JSONObject();
+            message.put("type", "MEDIA_COMMAND");
+            message.put("command", command);
+            port.postMessage(message);
+            Log.i(TAG, "SONORA_MEDIA_COMMAND_SENT: " + command);
+            return true;
+        } catch (Exception error) {
+            Log.w(TAG, "SONORA_MEDIA_COMMAND_SEND_FAILED: " + command, error);
+            if (mediaControlsPort == port) mediaControlsPort = null;
+            return false;
         }
     }
 

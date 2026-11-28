@@ -463,6 +463,14 @@ addEventListener('keydown', (e) => {
   run();
 });
 
+// Route Android media-button events into SONORA's mixed local/YouTube queue.
+window.addEventListener('message', (event) => {
+  if (event.source !== window || event.origin !== location.origin
+      || event.data?.source !== 'sonora-native-media-controls') return;
+  if (event.data.command === 'next') controller.next();
+  else if (event.data.command === 'previous') controller.previous();
+});
+
 registerMediaSessionHandlers(controller);
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});

@@ -22,13 +22,14 @@ ready=false
 for _ in $(seq 1 300); do
   ready_line="$(adb logcat -d -s SONORA:I | grep -E 'SONORA_ADGUARD_FILTERING_READY: rules=[1-9][0-9]*' | tail -1 || true)"
   background_line="$(adb logcat -d -s SONORA:I | grep 'SONORA_BACKGROUND_PLAYBACK_READY:' | tail -1 || true)"
-  if [ -n "$ready_line" ] && [ -n "$background_line" ]; then
+  media_controls_line="$(adb logcat -d -s SONORA:I | grep 'SONORA_MEDIA_CONTROLS_READY' | tail -1 || true)"
+  if [ -n "$ready_line" ] && [ -n "$background_line" ] && [ -n "$media_controls_line" ]; then
     ready=true
     break
   fi
 
   errors="$(adb logcat -d -s SONORA:E GeckoConsole:E)"
-  if echo "$errors" | grep -Eq "SONORA_ADGUARD_FAILED|SONORA_ADGUARD_FILTERING_FAILED|SONORA_ADGUARD_FILTERING_INACTIVE|SONORA_BACKGROUND_PLAYBACK_FAILED"; then
+  if echo "$errors" | grep -Eq "SONORA_ADGUARD_FAILED|SONORA_ADGUARD_FILTERING_FAILED|SONORA_ADGUARD_FILTERING_INACTIVE|SONORA_BACKGROUND_PLAYBACK_FAILED|SONORA_MEDIA_CONTROLS_FAILED"; then
     echo "::error::SONORA could not initialize one of its built-in extensions."
     echo "$errors" | tail -160
     exit 1
@@ -42,7 +43,7 @@ for _ in $(seq 1 300); do
 done
 
 if [ "$ready" != true ]; then
-  echo "::error::AdGuard and the background playback helper did not both initialize."
+  echo "::error::AdGuard, background playback, and native media controls did not all initialize."
   adb logcat -d | grep -E "SONORA|Gecko|FATAL EXCEPTION" | tail -220
   exit 1
 fi
@@ -56,4 +57,5 @@ fi
 
 echo "$ready_line"
 echo "$background_line"
-echo "SONORA launched with AdGuard filtering and background playback extensions installed."
+echo "$media_controls_line"
+echo "SONORA launched with AdGuard, background playback, and native media controls ready."

@@ -40,6 +40,7 @@ public final class MediaPlaybackService extends Service {
     private MediaSession platformSession;
     private NotificationManager notificationManager;
     private boolean foreground;
+    private Runnable pendingStop;
 
     public static void updatePlayback(Context context,
                                       org.mozilla.geckoview.MediaSession session,
@@ -55,7 +56,10 @@ public final class MediaPlaybackService extends Service {
 
         MediaPlaybackService service = instance;
         if (service != null) {
-            service.mainHandler.post(service::refreshNotification);
+            service.mainHandler.post(() -> {
+                if (isPlaying) service.cancelPendingStop();
+                service.refreshNotification();
+            });
             return;
         }
         if (!isPlaying || session == null) return;
@@ -77,6 +81,19 @@ public final class MediaPlaybackService extends Service {
         MediaPlaybackService service = instance;
         if (service != null) {
             service.mainHandler.post(service::stopAndRemove);
+        }
+    }
+
+    /** Keep the foreground service alive briefly while GeckoView switches tracks. */
+    public static void scheduleStopPlayback(Context context) {
+        browserSession = null;
+        metadata = null;
+        position = null;
+        artwork = null;
+        playing = false;
+        MediaPlaybackService service = instance;
+        if (service != null) {
+            service.mainHandler.post(service::scheduleStopAndRemove);
         }
     }
 
@@ -105,6 +122,10 @@ public final class MediaPlaybackService extends Service {
                     event = mediaButtonIntent.getParcelableExtra(Intent.EXTRA_KEY_EVENT);
                 }
                 if (event == null) return super.onMediaButtonEvent(mediaButtonIntent);
+                if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+                    Log.i("SONORA", "SONORA_MEDIA_BUTTON_RECEIVED: "
+                            + KeyEvent.keyCodeToString(event.getKeyCode()));
+                }
 
                 MediaButtonCommand command = MediaButtonCommand.fromKeyCode(event.getKeyCode());
                 if (command == MediaButtonCommand.NONE) {
@@ -171,17 +192,25 @@ public final class MediaPlaybackService extends Service {
     }
 
     private void skipToNext() {
+        if (MainActivity.dispatchMediaCommand("next")) {
+            Log.i("SONORA", "SONORA_EARBUD_COMMAND: next");
+            return;
+        }
         org.mozilla.geckoview.MediaSession current = browserSession;
         if (current != null) {
-            Log.i("SONORA", "SONORA_EARBUD_COMMAND: next");
+            Log.w("SONORA", "SONORA_EARBUD_COMMAND_FALLBACK: next");
             current.nextTrack();
         }
     }
 
     private void skipToPrevious() {
+        if (MainActivity.dispatchMediaCommand("previous")) {
+            Log.i("SONORA", "SONORA_EARBUD_COMMAND: previous");
+            return;
+        }
         org.mozilla.geckoview.MediaSession current = browserSession;
         if (current != null) {
-            Log.i("SONORA", "SONORA_EARBUD_COMMAND: previous");
+            Log.w("SONORA", "SONORA_EARBUD_COMMAND_FALLBACK: previous");
             current.previousTrack();
         }
     }
@@ -194,6 +223,8 @@ public final class MediaPlaybackService extends Service {
 
     private void refreshNotification() {
         if (platformSession == null || notificationManager == null) return;
+        // Keep the existing foreground notification during a short YouTube track handoff.
+        if (pendingStop != null && !playing) return;
 
         String title = metadata == null || metadata.title == null || metadata.title.isEmpty()
                 ? "SONORA" : metadata.title;
@@ -293,7 +324,25 @@ public final class MediaPlaybackService extends Service {
         notificationManager.createNotificationChannel(channel);
     }
 
+    private void scheduleStopAndRemove() {
+        cancelPendingStop();
+        pendingStop = () -> {
+            pendingStop = null;
+            stopAndRemove();
+        };
+        mainHandler.postDelayed(pendingStop, 15_000L);
+        Log.i("SONORA", "SONORA_MEDIA_SERVICE_TRANSITION_GRACE: 15000ms");
+    }
+
+    private void cancelPendingStop() {
+        if (pendingStop != null) {
+            mainHandler.removeCallbacks(pendingStop);
+            pendingStop = null;
+        }
+    }
+
     private void stopAndRemove() {
+        cancelPendingStop();
         playing = false;
         browserSession = null;
         metadata = null;
@@ -316,6 +365,7 @@ public final class MediaPlaybackService extends Service {
 
     @Override
     public void onDestroy() {
+        cancelPendingStop();
         if (foreground) {
             stopForeground(STOP_FOREGROUND_REMOVE);
             foreground = false;

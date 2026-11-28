@@ -4,4 +4,5 @@
     <string name="start_url" translatable="false">https://raviprakash-26.github.io/afterglow/</string>
     <string name="adguard_extension_id" translatable="false">adguardadblocker@adguard.com</string>
     <string name="background_playback_extension_id" translatable="false">sonora-background-playback@raviprakash26.github.io</string>
+    <string name="media_controls_extension_id" translatable="false">sonora-media-controls@raviprakash26.github.io</string>
 </resources>

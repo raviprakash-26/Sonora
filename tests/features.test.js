@@ -77,6 +77,25 @@ test('background playback keeps YouTube playing when SONORA is hidden', async ()
   assert.equal(controller.resumeOnReturn, false);
 });
 
+test('YouTube queue auto-advances while SONORA is hidden', async () => {
+  globalThis.document.hidden = false;
+  const { controller, engine, calls } = player();
+  controller.setBackgroundPlayback(true);
+  await controller.playItems([
+    { source: 'youtube', id: 'yt-current' },
+    { source: 'youtube', id: 'yt-up-next' },
+  ]);
+  calls.length = 0;
+  globalThis.document.hidden = true;
+
+  await controller.onState(engine, 'ended');
+
+  assert.equal(controller.current.id, 'yt-up-next');
+  assert.deepEqual(calls, [['load', 'yt-up-next', true]]);
+  assert.equal(controller.resumeOnReturn, false);
+  globalThis.document.hidden = false;
+});
+
 test('disabled background playback keeps the previous hide-and-resume behavior', async () => {
   globalThis.document.hidden = false;
   const { controller, calls } = player();

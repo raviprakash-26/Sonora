@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs SONORA on an emulator and waits for the bundled AdGuard add-on to initialize.
+# Installs SONORA on an emulator and verifies the bundled AdGuard add-on initializes.
 set -euo pipefail
 apk="$1"
 pkg=io.github.raviprakash26.sonora
@@ -16,6 +16,15 @@ for _ in $(seq 1 120); do
     ready=true
     break
   fi
+
+  # Stop immediately on a known extension startup failure and show its root cause.
+  errors="$(adb logcat -d -s SONORA:E GeckoConsole:E)"
+  if echo "$errors" | grep -q "SONORA_ADGUARD_FAILED"; then
+    echo "::error::SONORA reported that the bundled AdGuard extension failed to initialize."
+    echo "$errors" | tail -120
+    exit 1
+  fi
+
   if adb logcat -d | grep -q "FATAL EXCEPTION"; then
     adb logcat -d | grep -A50 "FATAL EXCEPTION" | tail -80
     exit 1
@@ -25,7 +34,7 @@ done
 
 if [ "$ready" != true ]; then
   echo "::error::SONORA did not report a successfully enabled bundled AdGuard extension."
-  adb logcat -d | grep -E "SONORA|Gecko|FATAL EXCEPTION" | tail -150
+  adb logcat -d | grep -E "SONORA|Gecko|FATAL EXCEPTION" | tail -180
   exit 1
 fi
 

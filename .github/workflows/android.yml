@@ -97,7 +97,7 @@ jobs:
           const manifest = JSON.parse(fs.readFileSync(path, 'utf8'));
           manifest.permissions = (manifest.permissions || []).filter(permission => permission !== 'contextMenus');
           manifest.short_name = 'AdGuard';
-          fs.writeFileSync(path, JSON.stringify(manifest, null, 2) + '\\n');
+          fs.writeFileSync(path, JSON.stringify(manifest, null, 2) + '\n');
           if (manifest.permissions.includes('contextMenus')) {
             throw new Error('GeckoView-incompatible contextMenus permission remains in AdGuard manifest');
           }

@@ -65,7 +65,11 @@ jobs:
       - name: Build AdGuard Firefox Mobile extension
         working-directory: adguard-source
         run: |
-          pnpm install --frozen-lockfile
+          # The current source pins an MV3 ruleset package from AdGuard's private registry.
+          # The Firefox build uses the checked-in Firefox filter assets, so use the public
+          # npm-published ruleset package needed by shared build configuration instead.
+          pnpm pkg set 'devDependencies.@adguard/dnr-rulesets=5.0.20261013160024'
+          pnpm install --no-frozen-lockfile --registry=https://registry.npmjs.org
           pnpm release firefox-amo
           test -f build/release/firefox-amo/manifest.json
           node - <<'NODE'

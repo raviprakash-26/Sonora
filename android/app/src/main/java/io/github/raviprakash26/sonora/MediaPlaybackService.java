@@ -8,7 +8,7 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
-import android.media.AudioManager;
+import android.media.AudioAttributes;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
 import android.os.Build;
@@ -130,7 +130,10 @@ public final class MediaPlaybackService extends Service {
                 if (current != null) current.seekBackward();
             }
         });
-        platformSession.setPlaybackToLocal(AudioManager.STREAM_MUSIC);
+        platformSession.setPlaybackToLocal(new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                .build());
         platformSession.setActive(true);
     }
 

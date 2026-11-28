@@ -156,6 +156,9 @@ jobs:
         run: |
           tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           apk=android/app/build/outputs/apk/release/app-release.apk
+          # Verify Android's APK asset packager retained AdGuard's required underscore locale folder.
+          unzip -l "$apk" | grep -F 'assets/adguard/_locales/en/messages.json' \\
+            || { echo "::error::AdGuard _locales/en/messages.json is missing from the APK assets"; exit 1; }
           "$tools/apksigner" verify --verbose --print-certs "$apk" | tee "$RUNNER_TEMP/signature.txt"
           "$tools/aapt2" dump badging "$apk" | grep -E "^(package|sdkVersion|targetSdkVersion|application-label:|uses-permission|launchable-activity)"
           mkdir dist

@@ -95,6 +95,13 @@ export function settingsView(app) {
 
     equalizer(app),
 
+    h('section', { class: 'panel' },
+      h('h2', {}, 'Background playback'),
+      h('p', {}, 'Keep YouTube and YouTube Music playing when you switch apps or lock your screen. Android power management and changes to YouTube may still interrupt playback on some devices.'),
+      h('label', { class: 'switch' },
+        h('input', { type: 'checkbox', checked: app.settings.backgroundPlayback, 'data-focus': 'background-playback', onchange: (e) => app.setSetting('backgroundPlayback', e.target.checked) }),
+        'Allow YouTube audio in the background')),
+
     // A site with a search relay needs no key, so the field is not shown at all.
     !CONFIG.searchRelay && h('section', { class: 'panel' },
       h('h2', {}, 'YouTube search'),
@@ -121,7 +128,7 @@ export function settingsView(app) {
       h('p', {}, CONFIG.searchRelay
         ? 'Your files and playlists stay in this browser. YouTube searches and link details go through this site’s search relay. '
         : 'Your files, playlists and keys stay in this browser. SONORA has no server of its own. ',
-      'There is no tracking. Videos play in YouTube’s own player, which may show ads, and pause when this tab is hidden.'),
+      'There is no tracking. Videos play in YouTube’s own player, which may show ads. Background playback can be enabled above; YouTube or Android may still restrict it.'),
       h('p', {}, 'Using YouTube features means you agree to the ', external('https://www.youtube.com/t/terms', 'YouTube Terms of Service'),
         '. See the ', external('https://policies.google.com/privacy', 'Google Privacy Policy'),
         '. You can remove this app’s access on your ', external('https://myaccount.google.com/permissions', 'Google permissions page'), '.')),

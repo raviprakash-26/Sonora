@@ -86,6 +86,29 @@ jobs:
           NODE
           mkdir -p "$GITHUB_WORKSPACE/android/app/src/main/assets/adguard"
           cp -a build/release/firefox-amo/. "$GITHUB_WORKSPACE/android/app/src/main/assets/adguard/"
+          # GeckoView does not expose the optional browser.contextMenus API. AdGuard's
+          # source guards that API with an existence check, so keep filtering permissions
+          # intact and omit only the unsupported optional context-menu capability.
+          # Use a literal short_name because GeckoView's manifest localizer does not resolve
+          # AdGuard's short_name message key, even though the Firefox package contains it.
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const path = 'android/app/src/main/assets/adguard/manifest.json';
+          const manifest = JSON.parse(fs.readFileSync(path, 'utf8'));
+          manifest.permissions = (manifest.permissions || []).filter(permission => permission !== 'contextMenus');
+          manifest.short_name = 'AdGuard';
+          fs.writeFileSync(path, JSON.stringify(manifest, null, 2) + '\\n');
+          if (manifest.permissions.includes('contextMenus')) {
+            throw new Error('GeckoView-incompatible contextMenus permission remains in AdGuard manifest');
+          }
+          if (!manifest.permissions.includes('webRequest') || !manifest.permissions.includes('webRequestBlocking')) {
+            throw new Error('AdGuard request filtering permissions were unexpectedly changed');
+          }
+          if (!fs.existsSync('android/app/src/main/assets/adguard/_locales/en/messages.json')) {
+            throw new Error('AdGuard default English locale was not packaged');
+          }
+          console.log('Prepared AdGuard manifest for GeckoView:', manifest.permissions.join(', '));
+          NODE
 
       - name: Install Android 17 preview SDK
         run: |

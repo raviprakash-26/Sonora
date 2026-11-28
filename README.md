@@ -81,7 +81,7 @@ These follow the [YouTube API developer policies](https://developers.google.com/
 | Audio-only YouTube playback, or covering the video | The player must stay visible and unobstructed, at least 200 × 200 |
 | Background playback of YouTube | Videos pause when the tab is hidden and resume when you return |
 | Downloading, MP3 conversion, offline YouTube | Not allowed |
-| Removing ads or YouTube's logo and links | The player is used unmodified. Clicking YouTube's own logo or title inside it can open youtube.com |
+| Removing ads or YouTube's logo and links | The embedded YouTube player is used unmodified. SONORA's bundled network filter does not guarantee removal of ads rendered inside that player. Clicking YouTube's own logo or title inside it can open youtube.com |
 
 Some owners block embedding. SONORA says so and skips to the next track.
 
@@ -99,7 +99,7 @@ SONORA is distributed as **separate ABI-specific APKs** so Android phones do not
 It needs Android 8.0 or newer (API 26). GeckoView and the AdGuard extension are packaged in SONORA; no separate browser or ad-blocker app is required. The native Android media-session bridge provides lock-screen and notification controls.
 
 - **Signing:** add the repository secret `ANDROID_SIGNING_KEY` holding `password:base64-of-a-PKCS12-keystore` (key alias `sonora`). Without it, CI publishes test-signed APKs.
-- **Bundled AdGuard:** the Android workflow builds the pinned AdGuard Firefox Mobile source, applies GeckoView manifest compatibility adjustments, and packages it into the APK.
+- **Bundled AdGuard:** the Android workflow builds the pinned AdGuard Firefox Mobile source, skips only its optional first-run browser-tab onboarding page (default filter installation remains enabled), and uses GeckoView native messaging to confirm the filtering engine starts with active rules. The emulator test now checks the engine's nonzero rule count, not just extension installation.
 - **Storage migration:** GeckoView has its own browser profile. Tracks imported into the previous Chrome/TWA storage are not copied automatically; re-import original audio files after installing this version.
 - **New version:** raise both numbers in `android/version.properties` and push.
 

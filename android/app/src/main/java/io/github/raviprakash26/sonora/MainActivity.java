@@ -9,8 +9,11 @@ import android.content.Intent;
 import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.net.Uri;
+import org.json.JSONObject;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.OpenableColumns;
 import android.util.Log;
 import android.view.Window;
@@ -23,6 +26,7 @@ import org.mozilla.geckoview.GeckoSession;
 import org.mozilla.geckoview.GeckoSessionSettings;
 import org.mozilla.geckoview.GeckoView;
 import org.mozilla.geckoview.MediaSession;
+import org.mozilla.geckoview.WebExtension;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -47,7 +51,10 @@ public final class MainActivity extends Activity {
     private static volatile MediaSession.PositionState currentPosition;
     private static volatile Bitmap currentArtwork;
     private static volatile boolean currentPlaying;
+    private static final long ADGUARD_FILTERING_STARTUP_TIMEOUT_MS = 120_000L;
 
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private boolean sonoraPageLoaded;
     private GeckoView geckoView;
     private GeckoSession.PromptDelegate.FilePrompt pendingFilePrompt;
     private GeckoResult<GeckoSession.PromptDelegate.PromptResponse> pendingFileResult;
@@ -164,19 +171,75 @@ public final class MainActivity extends Activity {
 
         geckoView.setSession(sharedSession);
 
-        // Install before opening the SONORA page so filtering is active on first load.
+        // Install AdGuard, then wait for its background engine to report that
+        // default filters have been loaded before opening the SONORA site.
         runtime.getWebExtensionController()
                 .ensureBuiltIn(ADGUARD_ASSET_URI, getString(R.string.adguard_extension_id))
                 .accept(extension -> runOnUiThread(() -> {
-                    Log.i(TAG, "SONORA_ADGUARD_READY: " + extension.id);
-                    loadSonora();
-                }), error -> runOnUiThread(() -> {
-                    Log.e(TAG, "SONORA_ADGUARD_FAILED", error);
-                    Toast.makeText(this,
-                            "AdGuard could not initialize. SONORA will open without filtering.",
-                            Toast.LENGTH_LONG).show();
-                    loadSonora();
-                }));
+                    if (extension == null) {
+                        reportAdGuardStartupFailure("GeckoView returned no AdGuard extension");
+                        return;
+                    }
+
+                    extension.setMessageDelegate(new WebExtension.MessageDelegate() {
+                        @Override
+                        public GeckoResult<Object> onMessage(
+                                String nativeApp, Object message, WebExtension.MessageSender sender) {
+                            if (!"sonora".equals(nativeApp) || !(message instanceof JSONObject)) {
+                                return GeckoResult.fromValue(null);
+                            }
+
+                            JSONObject payload = (JSONObject) message;
+                            String type = payload.optString("type", "");
+                            if ("FILTERING_READY".equals(type)) {
+                                int rulesCount = payload.optInt("rulesCount", 0);
+                                boolean filteringEnabled = payload.optBoolean("filteringEnabled", false);
+                                runOnUiThread(() -> {
+                                    if (rulesCount > 0 && filteringEnabled) {
+                                        Log.i(TAG, "SONORA_ADGUARD_FILTERING_READY: rules=" + rulesCount);
+                                    } else {
+                                        Log.e(TAG, "SONORA_ADGUARD_FILTERING_INACTIVE: rules="
+                                                + rulesCount + " filteringEnabled=" + filteringEnabled);
+                                        Toast.makeText(MainActivity.this,
+                                                "AdGuard started, but no active filtering rules were loaded.",
+                                                Toast.LENGTH_LONG).show();
+                                    }
+                                    loadSonoraOnce();
+                                });
+                            } else if ("FILTERING_FAILED".equals(type)) {
+                                String error = payload.optString("error", "unknown initialization error");
+                                runOnUiThread(() -> reportAdGuardStartupFailure(error));
+                            }
+                            return GeckoResult.fromValue(null);
+                        }
+                    }, "sonora");
+
+                    Log.i(TAG, "SONORA_ADGUARD_INSTALLED: " + extension.id);
+                    mainHandler.postDelayed(() -> {
+                        if (!sonoraPageLoaded) {
+                            Log.e(TAG, "SONORA_ADGUARD_FILTERING_TIMEOUT: engine did not report active rules");
+                            Toast.makeText(this,
+                                    "AdGuard is taking too long to initialize. SONORA will open without confirmed filtering.",
+                                    Toast.LENGTH_LONG).show();
+                            loadSonoraOnce();
+                        }
+                    }, ADGUARD_FILTERING_STARTUP_TIMEOUT_MS);
+                }), error -> runOnUiThread(() -> reportAdGuardStartupFailure(
+                        error == null ? "unknown installation error" : error.getMessage())));
+    }
+
+    private void reportAdGuardStartupFailure(String reason) {
+        Log.e(TAG, "SONORA_ADGUARD_FAILED: " + reason);
+        Toast.makeText(this,
+                "AdGuard could not start its filtering engine: " + reason,
+                Toast.LENGTH_LONG).show();
+        loadSonoraOnce();
+    }
+
+    private void loadSonoraOnce() {
+        if (sonoraPageLoaded || sharedSession == null) return;
+        sonoraPageLoaded = true;
+        loadSonora();
     }
 
     private void loadSonora() {

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs SONORA on an emulator and verifies the bundled AdGuard add-on initializes.
+# Installs SONORA on an emulator and verifies AdGuard's filtering engine loads active rules.
 set -euo pipefail
 apk="$1"
 pkg=io.github.raviprakash26.sonora
@@ -9,7 +9,7 @@ adb install -r "$apk"
 
 # Android 13+ requires an explicit runtime notification permission. Grant it in CI
 # so the system permission dialog does not obscure the foreground-activity assertion.
-api_level="$(adb shell getprop ro.build.version.sdk | tr -d '\r')"
+api_level="$(adb shell getprop ro.build.version.sdk | tr -d '\\r')"
 if [ "$api_level" -ge 33 ]; then
   adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS
 fi
@@ -19,17 +19,17 @@ echo "--- opening SONORA"
 adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$activity"
 
 ready=false
-for _ in $(seq 1 120); do
-  if adb logcat -d -s SONORA:I | grep -q "SONORA_ADGUARD_READY"; then
+for _ in $(seq 1 150); do
+  ready_line="$(adb logcat -d -s SONORA:I | grep -E 'SONORA_ADGUARD_FILTERING_READY: rules=[1-9][0-9]*' | tail -1 || true)"
+  if [ -n "$ready_line" ]; then
     ready=true
     break
   fi
 
-  # Stop immediately on a known extension startup failure and show its root cause.
   errors="$(adb logcat -d -s SONORA:E GeckoConsole:E)"
-  if echo "$errors" | grep -q "SONORA_ADGUARD_FAILED"; then
-    echo "::error::SONORA reported that the bundled AdGuard extension failed to initialize."
-    echo "$errors" | tail -120
+  if echo "$errors" | grep -Eq "SONORA_ADGUARD_FAILED|SONORA_ADGUARD_FILTERING_FAILED|SONORA_ADGUARD_FILTERING_INACTIVE"; then
+    echo "::error::SONORA installed AdGuard, but its filtering engine failed or has no active rules."
+    echo "$errors" | tail -160
     exit 1
   fi
 
@@ -41,8 +41,8 @@ for _ in $(seq 1 120); do
 done
 
 if [ "$ready" != true ]; then
-  echo "::error::SONORA did not report a successfully enabled bundled AdGuard extension."
-  adb logcat -d | grep -E "SONORA|Gecko|FATAL EXCEPTION" | tail -180
+  echo "::error::AdGuard did not report a filtering engine with a nonzero active rule count."
+  adb logcat -d | grep -E "SONORA|Gecko|FATAL EXCEPTION" | tail -220
   exit 1
 fi
 
@@ -53,4 +53,5 @@ if ! echo "$front" | grep -q "$pkg"; then
   exit 1
 fi
 
-echo "SONORA launched with bundled AdGuard."
+echo "$ready_line"
+echo "SONORA launched with AdGuard filtering engine and active rules."

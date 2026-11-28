@@ -61,6 +61,62 @@ jobs:
         run: |
           pnpm pkg set 'devDependencies.@adguard/dnr-rulesets=5.0.20261013160024'
           pnpm install --no-frozen-lockfile --registry=https://registry.npmjs.org
+          # Apply narrowly scoped GeckoView host-compatibility changes before bundling.
+          node - <<'NODE'
+          const fs = require('node:fs');
+          function replaceExactly(path, before, after) {
+            const source = fs.readFileSync(path, 'utf8');
+            const count = source.split(before).length - 1;
+            if (count !== 1) throw new Error(path + ': expected one patch point, found ' + count);
+            fs.writeFileSync(path, source.replace(before, after));
+          }
+          replaceExactly(
+            'Extension/src/background/app/app-common.ts',
+            '            await PagesApi.openPostInstallPage();',
+            [
+              '            // SONORA embeds one GeckoView tab; skip only AdGuard\'s optional onboarding tab.',
+              '            // Keep CommonFilterApi.initDefaultFilters(true) below so default rules still load.'
+            ].join('\n')
+          );
+          replaceExactly(
+            'Extension/src/background/index.ts',
+          "    App.init();\n    isInitialized = true;"
+            [
+              '    void App.init().catch(async (error: unknown) => {',
+              '        const message = error instanceof Error ? error.message : String(error);',
+              "        console.error('[SONORA_ADGUARD_INIT_FAILED]', error);",
+              '        try {',
+              "            await browser.runtime.sendNativeMessage('sonora', {",
+              "                type: 'FILTERING_FAILED',",
+              '                error: message,',
+              '            });',
+              '        } catch (nativeError) {',
+              "            console.error('[SONORA_ADGUARD_NATIVE_MESSAGE_FAILED]', nativeError);",
+              '        }',
+              '    });',
+              '    isInitialized = true;'
+            ].join('\n')
+          );
+          replaceExactly(
+            'Extension/src/background/app/app-common.ts',
+            '        await engine.start();',
+            [
+              '        await engine.start();',
+              '',
+              '        // Report real engine startup, not just WebExtension installation.',
+              '        try {',
+              "            await browser.runtime.sendNativeMessage('sonora', {",
+              "                type: 'FILTERING_READY',",
+              '                rulesCount: engine.api.getRulesCount(),',
+              '                filteringEnabled: !SettingsApi.getSetting(SettingOption.DisableFiltering),',
+              '            });',
+              '        } catch (error) {',
+              "            logger.warn('[SONORA] Could not notify Android that filtering is ready:', error);",
+              '        }'
+            ].join('\n')
+          );
+          console.log('Applied SONORA GeckoView startup and filtering-ready bridge patches.');
+          NODE
           pnpm release firefox-amo
           test -f build/release/firefox-amo/manifest.json
           node - <<'NODE'
@@ -79,11 +135,16 @@ jobs:
           const path = process.env.GITHUB_WORKSPACE + '/android/app/src/main/assets/adguard/manifest.json';
           const manifest = JSON.parse(fs.readFileSync(path, 'utf8'));
           manifest.permissions = (manifest.permissions || []).filter(permission => permission !== 'contextMenus');
+          if (!manifest.permissions.includes('geckoViewAddons')) manifest.permissions.push('geckoViewAddons');
           manifest.short_name = 'AdGuard';
-          fs.writeFileSync(path, JSON.stringify(manifest, null, 2) + '\n');
+          const versionParts = String(manifest.version).split('.');
+          const buildNumber = Number(versionParts.pop());
+          if (!Number.isInteger(buildNumber)) throw new Error('Cannot increment AdGuard build version: ' + manifest.version);
+          manifest.version = [...versionParts, String(buildNumber + 1)].join('.');
+          fs.writeFileSync(path, JSON.stringify(manifest, null, 2));
           if (manifest.permissions.includes('contextMenus')) throw new Error('Unsupported contextMenus permission remains');
-          if (!manifest.permissions.includes('webRequest') || !manifest.permissions.includes('webRequestBlocking')) {
-            throw new Error('AdGuard request-filtering permissions were unexpectedly changed');
+          for (const permission of ['webRequest', 'webRequestBlocking', 'geckoViewAddons']) {
+            if (!manifest.permissions.includes(permission)) throw new Error('Required AdGuard permission missing: ' + permission);
           }
           if (!fs.existsSync(process.env.GITHUB_WORKSPACE + '/android/app/src/main/assets/adguard/_locales/en/messages.json')) {
             throw new Error('AdGuard default English locale is missing');

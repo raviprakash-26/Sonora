@@ -13,6 +13,7 @@ export class Controller extends EventTarget {
     this.loadedUid = null;
     this.failures = 0;
     this.resumeOnReturn = false;
+    this.backgroundPlayback = true;
   }
 
   // engines: { local, youtube }
@@ -25,6 +26,7 @@ export class Controller extends EventTarget {
   get events() {
     return {
       state: (engine, state) => this.onState(engine, state),
+      backgroundPlaybackAllowed: () => this.backgroundPlayback,
       time: (engine) => { if (engine === this.engine) this.emit('time'); },
       error: (engine, message, options) => this.onError(engine, message, options),
       blocked: (engine) => {
@@ -51,7 +53,7 @@ export class Controller extends EventTarget {
     if (state === 'playing') {
       this.failures = 0;
       // YouTube may not keep playing from a hidden page.
-      if (engine === this.engines.youtube && document.hidden) {
+      if (engine === this.engines.youtube && document.hidden && !this.backgroundPlayback) {
         this.resumeOnReturn = true;
         return engine.pause();
       }
@@ -77,7 +79,7 @@ export class Controller extends EventTarget {
     if (this.engine && this.engine !== engine) this.engine.stop();
     this.engine = engine;
     this.loadedUid = entry.uid;
-    this.resumeOnReturn = autoplay && document.hidden && engine === this.engines.youtube;
+    this.resumeOnReturn = autoplay && document.hidden && engine === this.engines.youtube && !this.backgroundPlayback;
     this.state = autoplay && !this.resumeOnReturn ? 'buffering' : 'paused';
     this.emit('track');
     this.emit('queue');
@@ -157,6 +159,14 @@ export class Controller extends EventTarget {
   pause() { this.resumeOnReturn = false; this.engine?.pause(); }
   toggle() { return this.isPlaying ? this.pause() : this.play(); }
 
+  setBackgroundPlayback(enabled) {
+    this.backgroundPlayback = Boolean(enabled);
+    if (this.backgroundPlayback && this.resumeOnReturn && this.engine === this.engines?.youtube) {
+      this.resumeOnReturn = false;
+      this.engine.play();
+    }
+  }
+
   // choice: a number of minutes, 'track', or null to turn it off.
   setSleep(choice) {
     clearTimeout(this.sleepTimeout);
@@ -220,7 +230,7 @@ export class Controller extends EventTarget {
 
   // Local files may play in the background. YouTube pauses until the page is visible again.
   onVisibility(hidden) {
-    if (!this.engine || this.engine !== this.engines.youtube) return;
+    if (!this.engine || this.engine !== this.engines.youtube || this.backgroundPlayback) return;
     if (hidden && this.isPlaying) {
       this.resumeOnReturn = true;
       this.engine.pause();

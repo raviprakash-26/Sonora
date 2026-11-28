@@ -293,7 +293,7 @@ jobs:
           echo "SIGNING_STORE_FILE=$store" >> "$GITHUB_ENV"
           echo "SIGNING_PASSWORD=$password" >> "$GITHUB_ENV"
       - name: Build ABI-specific APKs and Play App Bundle
-        run: gradle -p android --no-daemon :app:assembleRelease :app:bundleRelease
+        run: gradle -p android --no-daemon :app:testReleaseUnitTest :app:assembleRelease :app:bundleRelease
       - name: Verify and stage ABI-specific outputs
         env:
           TEST_BUILD: ${{ steps.key.outputs.test }}

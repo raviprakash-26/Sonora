@@ -36,7 +36,7 @@ function makeController(source = 'local') {
   return controller;
 }
 
-test('registers lock-screen actions for local playback', () => {
+test('registers lock-screen and earbud actions for local playback', () => {
   const controller = makeController();
   const session = makeSession();
 
@@ -61,7 +61,7 @@ test('registers lock-screen actions for local playback', () => {
   ]);
 });
 
-test('ignores system media actions while a YouTube item is current', () => {
+test('routes earbud and system media actions through the mixed queue for YouTube', () => {
   const controller = makeController('youtube');
   const session = makeSession();
   registerMediaSessionHandlers(controller, session);
@@ -69,9 +69,12 @@ test('ignores system media actions while a YouTube item is current', () => {
   session.actions.get('play')();
   session.actions.get('pause')();
   session.actions.get('nexttrack')();
+  session.actions.get('previoustrack')();
   session.actions.get('seekto')({ seekTime: 20 });
 
-  assert.deepEqual(controller.calls, []);
+  assert.deepEqual(controller.calls, [
+    'play', 'pause', 'next', 'previous', ['seek', 20],
+  ]);
 });
 
 test('publishes local track playback state and a valid seek position', () => {
@@ -98,13 +101,17 @@ test('publishes local track playback state and a valid seek position', () => {
   });
 });
 
-test('clears the position and releases the session for YouTube or no track', () => {
+test('publishes YouTube queue playback state and clears it when no track remains', () => {
   const controller = makeController('youtube');
   const session = makeSession();
 
   updateMediaSessionPlayback(controller, session);
-  assert.equal(session.playbackState, 'none');
-  assert.equal(session.positions.at(-1), null);
+  assert.equal(session.playbackState, 'playing');
+  assert.deepEqual(session.positions.at(-1), {
+    duration: 180,
+    playbackRate: 1,
+    position: 42,
+  });
 
   controller.current = null;
   updateMediaSessionPlayback(controller, session);

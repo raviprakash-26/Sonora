@@ -38,13 +38,31 @@ Pasting links works straight away. The rest needs your own free Google Cloud pro
 
 A website cannot hide a key, and [YouTube's developer policies](https://developers.google.com/youtube/terms/developer-policies) forbid putting API credentials in open-source code. The relay in `relay/worker.js` keeps your key on a server, so visitors never see or enter it.
 
-1. Create an API key (steps 1 to 3 under "Search with your own key"). Under **Application restrictions** choose **None**, because the relay is a server with no web address to match. Under **API restrictions** allow only **YouTube Data API v3**.
-2. In the [Cloudflare dashboard](https://dash.cloudflare.com/), open **Workers & Pages** and create a Worker from the Hello World starter, named `sonora-search`. Deploy it.
-3. Choose **Edit code**, replace everything with the contents of `relay/worker.js`, and deploy.
-4. In the Worker's **Settings → Variables and Secrets**, add a **Secret** named `YOUTUBE_API_KEY` with your key, then deploy.
-5. Put the Worker's address in `src/config.js` as `searchRelay`, and push.
+This repository includes a Wrangler configuration, so you do not need to create or paste the Worker code in the dashboard.
 
-Publishing your own copy? Add a variable `ALLOWED_ORIGINS` with your site's origin, such as `https://you.github.io`. Add your local address too if you test the relay on your computer. A relay on your own domain also needs that domain in `connect-src` in `index.html`.
+1. Create a **new** API key in Google Cloud after rotating any key that has been exposed. Restrict it to **YouTube Data API v3**. The relay is server-side, so the key is stored as a Cloudflare secret, not in this repository or the app.
+2. Install and authenticate Wrangler once:
+
+   ```bash
+   npx wrangler@latest login
+   ```
+
+3. From the repository root, deploy the Worker:
+
+   ```bash
+   npx wrangler@latest deploy
+   ```
+
+   The command prints your Worker URL, usually `https://sonora-search.<your-account-subdomain>.workers.dev`.
+4. Store the new API key as an encrypted Worker secret. Run this command and paste the rotated key only when the CLI prompts for its value:
+
+   ```bash
+   npx wrangler@latest secret put YOUTUBE_API_KEY
+   ```
+
+5. Open `src/config.js` and set `searchRelay` to the exact Worker URL printed by Wrangler, with no trailing slash. Commit and push that one-line configuration change. The key itself must never be added to `src/config.js`, GitHub, or the Android app.
+
+The included `wrangler.toml` allows the GitHub Pages origin `https://raviprakash-26.github.io` and local development at `http://localhost:5173`. Change `ALLOWED_ORIGINS` there if your published site uses a different origin. A relay on a custom domain also needs that domain in `connect-src` in `index.html`.
 
 Everyone shares your quota (100 searches a day by default). The relay caches results where Cloudflare allows and limits heavy use, but its origin check cannot stop a determined script. Watch usage in the Google Cloud console.
 

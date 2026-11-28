@@ -11,3 +11,4 @@ _site/
 android/.gradle/
 android/build/
 android/app/build/
+android/app/src/main/assets/adguard/

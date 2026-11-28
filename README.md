@@ -89,12 +89,13 @@ Your own audio files have none of these limits. The equaliser and lyrics apply t
 
 ## Android app
 
-Download the APK from the [releases page](https://github.com/raviprakash-26/afterglow/releases), open it on the phone and allow the install when asked. It needs Android 7 or newer and Chrome. The app is a [Trusted Web Activity](https://developer.chrome.com/docs/android/trusted-web-activity): it opens the published website, so website updates reach it without a new APK. The same YouTube limits apply. Local-file playback publishes song metadata and seek position to Android's system media controls through Chrome's Media Session API; available controls depend on the browser and Android version.
+Download the APK from the [releases page](https://github.com/raviprakash-26/afterglow/releases), open it on the phone and allow the install when asked. It needs Android 7 or newer. GeckoView and the AdGuard extension are packaged in the APK. The Android app is a native GeckoView shell. It loads the published SONORA web app and installs a pinned AdGuard Browser Extension Firefox Mobile build from assets bundled inside the APK. No separate browser or ad-blocking app is required. GeckoView media-session events are bridged to Android's native media session and media-style notification. The same YouTube API restrictions documented above still apply to SONORA's official embedded-player integration.
 
 `.github/workflows/android.yml` builds and releases it when something in `android/` changes.
 
 - **Signing:** add a repository secret `ANDROID_SIGNING_KEY` holding `password:base64-of-a-PKCS12-keystore` (key alias `sonora`). Keep a private backup, and never commit it. Without the secret you get a test build.
-- **Full screen:** the website's domain must serve `android/assetlinks.json` at `/.well-known/assetlinks.json`. For a `github.io` project site, that is a repository named `<user>.github.io` with the file and an empty `.nojekyll`. Until then the browser's address bar shows.
+- **Bundled AdGuard:** the Android workflow builds the AdGuard Firefox Mobile target from a pinned upstream commit and packages it into `android/app/src/main/assets/adguard/`. The APK enables filtering automatically and omits a separate extension settings screen for this basic integration.
+- **Storage migration:** GeckoView has its own browser profile. Tracks imported into the previous Chrome/TWA storage are not copied automatically; re-import the original audio files after installing this version.
 - **New version:** raise both numbers in `android/version.properties` and push.
 - **Your own copy:** change the application ID, the address in `strings.xml` and `AndroidManifest.xml`, and the fingerprint in `assetlinks.json`.
 
@@ -128,6 +129,6 @@ tests/                unit tests (npm test)
 
 ## Licence
 
-Code: [MIT](LICENSE). Fonts: Bricolage Grotesque and Instrument Sans under the SIL Open Font License, included in `assets/fonts/`.
+Code: [GPL-3.0](LICENSE). The Android package includes AdGuard Browser Extension (GPL-3.0) and GeckoView (MPL-2.0); see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Font assets retain their SIL Open Font License notices in `assets/fonts/`.
 
 SONORA is an independent project and is not affiliated with or endorsed by YouTube or Google.

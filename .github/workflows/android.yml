@@ -15,10 +15,74 @@ jobs:
       test: ${{ steps.key.outputs.test }}
     steps:
       - uses: actions/checkout@v4
+
+      # Build the upstream AdGuard Firefox Mobile target from a pinned commit.
+      # Sparse checkout omits Chromium, Edge, and unrelated filter databases.
+      - uses: actions/checkout@v4
+        with:
+          repository: AdguardTeam/AdguardBrowserExtension
+          ref: f96145b276214fbcdd94e653fb70481ba43cacd0
+          path: adguard-source
+          fetch-depth: 1
+          sparse-checkout: |
+            .husky
+            .npmrc
+            .swcrc
+            .twosky.json
+            constants.ts
+            package.json
+            pnpm-lock.yaml
+            pnpm-workspace.yaml
+            postcss.config.mjs
+            tsconfig.base.json
+            tsconfig.json
+            tools
+            Extension/_locales
+            Extension/assets
+            Extension/filters/firefox
+            Extension/pages
+            Extension/src
+            Extension/types
+            Extension/web-accessible-resources
+          sparse-checkout-cone-mode: true
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.4
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: adguard-source/pnpm-lock.yaml
+
+      - name: Build AdGuard Firefox Mobile extension
+        working-directory: adguard-source
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm release firefox-amo
+          test -f build/release/firefox-amo/manifest.json
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const manifest = JSON.parse(fs.readFileSync('build/release/firefox-amo/manifest.json', 'utf8'));
+          const id = manifest.browser_specific_settings?.gecko?.id;
+          if (id !== 'adguardadblocker@adguard.com') {
+            throw new Error('Unexpected AdGuard extension ID: ' + id);
+          }
+          if (!manifest.background || !manifest.permissions?.includes('webRequest')) {
+            throw new Error('AdGuard build is missing required background or request-filtering capabilities');
+          }
+          console.log('Verified AdGuard Firefox extension', id, manifest.version);
+          NODE
+          mkdir -p "$GITHUB_WORKSPACE/android/app/src/main/assets/adguard"
+          cp -a build/release/firefox-amo/. "$GITHUB_WORKSPACE/android/app/src/main/assets/adguard/"
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.11.1
@@ -47,7 +111,7 @@ jobs:
           echo "SIGNING_STORE_FILE=$store" >> "$GITHUB_ENV"
           echo "SIGNING_PASSWORD=$password" >> "$GITHUB_ENV"
 
-      - name: Build the APK
+      - name: Build the APK with GeckoView and AdGuard
         run: gradle -p android --no-daemon :app:assembleRelease
 
       - name: Check the APK
@@ -60,7 +124,6 @@ jobs:
           "$tools/aapt2" dump badging "$apk" | grep -E "^(package|sdkVersion|targetSdkVersion|application-label:|uses-permission|launchable-activity)"
           mkdir dist
           if [ "$TEST_BUILD" = false ]; then
-            # The website's assetlinks.json names this certificate, so a different key must not be released.
             expected="$(grep -oE '([0-9A-F]{2}:){31}[0-9A-F]{2}' android/assetlinks.json | tr -d ':' | tr 'A-F' 'a-f')"
             grep -q "certificate SHA-256 digest: $expected" "$RUNNER_TEMP/signature.txt" \
               || { echo "::error::The signing key does not match android/assetlinks.json"; exit 1; }
@@ -73,7 +136,7 @@ jobs:
           name: apk
           path: dist/*.apk
 
-  # Nothing is released unless the app opens on an Android emulator.
+  # The emulator test waits for GeckoView and the bundled AdGuard add-on to initialize.
   launch:
     needs: build
     runs-on: ubuntu-latest
@@ -89,7 +152,7 @@ jobs:
           path: dist
       - name: Allow the emulator to use hardware acceleration
         run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=/dev/kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
@@ -123,10 +186,9 @@ jobs:
               exit 0
             fi
             gh release create "$tag" dist/SONORA.apk --target "$GITHUB_SHA" --latest --title "SONORA $version for Android" \
-              --notes "Download **SONORA.apk** on your Android phone and open it to install. Needs Android 7 or newer and Chrome."
+              --notes "Download **SONORA.apk** on your Android phone and open it to install. AdGuard is bundled."
           else
-            # Replace any earlier test build.
             gh release delete android-test --yes --cleanup-tag > /dev/null 2>&1 || true
             gh release create android-test dist/SONORA-test.apk --target "$GITHUB_SHA" --prerelease --title "SONORA $version test build" \
-              --notes "For trying the app. It is signed with a temporary key, so uninstall it before installing the official release. It shows the browser's address bar."
+              --notes "Test build signed with a temporary key. Uninstall it before installing the official release. Includes GeckoView and bundled AdGuard."
           fi

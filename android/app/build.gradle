@@ -12,11 +12,25 @@ android {
 
     // AAPT's default asset filter drops directories beginning with "_".
     // GeckoView WebExtensions require the "_locales" directory at runtime.
+    // Replace the defaults explicitly, keeping their ordinary exclusions but removing <dir>_*.
     androidResources {
-        ignoreAssetsPatterns.remove("<dir>_*")
-        if (ignoreAssetsPatterns.contains("<dir>_*")) {
+        ignoreAssetsPatterns.clear()
+        ignoreAssetsPatterns.addAll([
+            "!.svn",
+            "!.git",
+            "!.ds_store",
+            "!*.scc",
+            ".*",
+            "!CVS",
+            "!thumbs.db",
+            "!picasa.ini",
+            "!*~"
+        ])
+        ignoreAssetsPattern = ignoreAssetsPatterns.join(":")
+        if (ignoreAssetsPattern.contains("<dir>_*")) {
             throw new GradleException("AAPT is still configured to omit underscore-prefixed asset directories")
         }
+        println("SONORA_AAPT_IGNORE_ASSETS=" + ignoreAssetsPattern)
     }
 
     compileOptions {

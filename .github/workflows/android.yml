@@ -43,6 +43,12 @@ jobs:
             Extension/types
             Extension/web-accessible-resources
           sparse-checkout-cone-mode: true
+      - uses: actions/checkout@v4
+        with:
+          repository: phase3dev/background-playback-helper-youtube
+          ref: f79f9ecbfbe1ba9e2ae7eed7a219cf41403d5941
+          path: background-playback-source
+          fetch-depth: 1
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -193,6 +199,56 @@ jobs:
           if (!fs.existsSync(process.env.GITHUB_WORKSPACE + '/android/app/src/main/assets/adguard/_locales/en/messages.json')) {
             throw new Error('AdGuard default English locale is missing');
           }
+          NODE
+      - name: Prepare the MIT-licensed background playback helper for GeckoView
+        run: |
+          extension_dir="$GITHUB_WORKSPACE/android/app/src/main/assets/background-playback"
+          mkdir -p "$extension_dir"
+          cp background-playback-source/background-playback-helper/visibility-main.js "$extension_dir/visibility-main.js"
+          cp background-playback-source/LICENSE "$extension_dir/LICENSE"
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const path = process.env.GITHUB_WORKSPACE + '/android/app/src/main/assets/background-playback/visibility-main.js';
+          let source = fs.readFileSync(path, 'utf8');
+          const frameGuard = /  \/\/ Frame bail: run only in the top window to avoid overhead in ads\/utility iframes\.\r?\n  if \(window\.top !== window\) return;\r?\n/;
+          if (!frameGuard.test(source)) throw new Error('Upstream frame guard changed; review the helper before updating this integration.');
+          source = source.replace(frameGuard, '  // SONORA embeds YouTube in a cross-origin iframe; apply the visibility fix inside that player frame too.\n');
+          fs.writeFileSync(path, source);
+
+          const manifest = {
+            manifest_version: 2,
+            name: 'SONORA Background Playback Helper',
+            version: '0.6.1',
+            description: 'Keeps embedded YouTube and YouTube Music playback active when SONORA is in the background.',
+            browser_specific_settings: {
+              gecko: {
+                id: 'sonora-background-playback@raviprakash26.github.io',
+                strict_min_version: '142.0'
+              }
+            },
+            content_scripts: [{
+              matches: ['*://*.youtube.com/*', '*://*.youtube-nocookie.com/*'],
+              js: ['visibility-main.js'],
+              run_at: 'document_start',
+              all_frames: true,
+              world: 'MAIN'
+            }]
+          };
+          const manifestPath = process.env.GITHUB_WORKSPACE + '/android/app/src/main/assets/background-playback/manifest.json';
+          fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\\n');
+
+          const check = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+          const script = fs.readFileSync(path, 'utf8');
+          if (check.browser_specific_settings.gecko.id !== 'sonora-background-playback@raviprakash26.github.io') {
+            throw new Error('Unexpected background playback extension ID');
+          }
+          if (check.content_scripts[0].world !== 'MAIN' || check.content_scripts[0].all_frames !== true) {
+            throw new Error('Background playback helper must run in every matching player frame in the page world');
+          }
+          if (/if \(window\.top !== window\) return/.test(script)) {
+            throw new Error('Top-frame-only guard remains in the embedded-player helper');
+          }
+          console.log('Prepared SONORA background helper with MIT license and iframe-aware MAIN-world injection.');
           NODE
       - name: Install Android 17 preview SDK
         run: |

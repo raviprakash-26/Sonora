@@ -235,7 +235,7 @@ jobs:
             }]
           };
           const manifestPath = process.env.GITHUB_WORKSPACE + '/android/app/src/main/assets/background-playback/manifest.json';
-          fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\\n');
+          fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
 
           const check = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
           const script = fs.readFileSync(path, 'utf8');
@@ -326,6 +326,12 @@ jobs:
             seen[$abi]=1
             unzip -l "$apk" | grep -F 'assets/adguard/_locales/en/messages.json' \
               || { echo "::error::AdGuard locale file missing from $apk"; exit 1; }
+            unzip -l "$apk" | grep -F 'assets/background-playback/manifest.json' \
+              || { echo "::error::Background playback manifest missing from $apk"; exit 1; }
+            unzip -l "$apk" | grep -F 'assets/background-playback/visibility-main.js' \
+              || { echo "::error::Background playback script missing from $apk"; exit 1; }
+            unzip -l "$apk" | grep -F 'assets/background-playback/LICENSE' \
+              || { echo "::error::Background playback MIT license missing from $apk"; exit 1; }
             "$tools/apksigner" verify --verbose --print-certs "$apk" > "$RUNNER_TEMP/signature-$abi.txt"
             printf '%s\n' "$badging" | grep -q "package: name='io.github.raviprakash26.sonora'" \
               || { echo "::error::Unexpected Android package in $apk"; exit 1; }

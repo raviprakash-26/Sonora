@@ -8,6 +8,7 @@ rootProject.file('version.properties').withInputStream { version.load(it) }
 android {
     namespace 'io.github.raviprakash26.sonora'
     compileSdk 37
+    buildToolsVersion '37.0.0'
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

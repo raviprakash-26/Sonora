@@ -87,9 +87,13 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/android/app/src/main/assets/adguard"
           cp -a build/release/firefox-amo/. "$GITHUB_WORKSPACE/android/app/src/main/assets/adguard/"
 
-      - name: Install Android API 37
+      - name: Install Android 17 preview SDK
         run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;36.0.0"
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          "$sdkmanager" --channel=3 --install "platforms;android-37.0" "build-tools;37.0.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          # Some Android Gradle tooling resolves compileSdk 37 using the unsuffixed folder name.
+          ln -sfn android-37.0 "$ANDROID_HOME/platforms/android-37"
 
       - uses: gradle/actions/setup-gradle@v4
         with:

@@ -6,6 +6,11 @@ dependencyResolutionManagement {
     repositories {
         maven { url 'https://maven.mozilla.org/maven2/' }
         google()
+        // Google-hosted Maven Central mirror helps avoid transient rate limits from repo.maven.apache.org.
+        maven {
+            name = 'googleMavenCentralMirror'
+            url = uri('https://maven-central.storage-download.googleapis.com/maven2/')
+        }
         mavenCentral()
     }
 }

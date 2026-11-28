@@ -1,0 +1,33 @@
+name: Diagnose full screen
+on:
+  push:
+    branches: [diagnose-fullscreen]
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the released APK (no rebuild)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download android-test --pattern SONORA-test.apk --dir dist
+          sha256sum dist/SONORA-test.apk
+      - name: Allow the emulator to use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          script: bash diagnose/run.sh dist/SONORA-test.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens
+          path: out/

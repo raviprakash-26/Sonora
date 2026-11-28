@@ -130,6 +130,30 @@ public final class MainActivity extends Activity {
         }
 
         sharedSession.setContentDelegate(new GeckoSession.ContentDelegate() {});
+        sharedSession.setPermissionDelegate(new GeckoSession.PermissionDelegate() {
+            @Override
+            public GeckoResult<Integer> onContentPermissionRequest(
+                    GeckoSession session,
+                    GeckoSession.PermissionDelegate.ContentPermission permission) {
+                if (permission.permission == GeckoSession.PermissionDelegate.PERMISSION_AUTOPLAY_AUDIBLE
+                        || permission.permission == GeckoSession.PermissionDelegate.PERMISSION_AUTOPLAY_INAUDIBLE) {
+                    String host = Uri.parse(permission.uri).getHost();
+                    boolean youtubePlayer = host != null
+                            && (host.equals("youtube.com") || host.endsWith(".youtube.com")
+                            || host.equals("youtube-nocookie.com") || host.endsWith(".youtube-nocookie.com"));
+                    if (youtubePlayer) {
+                        Log.i(TAG, "SONORA_YOUTUBE_AUTOPLAY_ALLOWED: " + host);
+                        return GeckoResult.fromValue(
+                                GeckoSession.PermissionDelegate.ContentPermission.VALUE_ALLOW);
+                    }
+                    Log.w(TAG, "SONORA_AUTOPLAY_BLOCKED_FOR_ORIGIN: " + host);
+                    return GeckoResult.fromValue(
+                            GeckoSession.PermissionDelegate.ContentPermission.VALUE_DENY);
+                }
+                return GeckoResult.fromValue(
+                        GeckoSession.PermissionDelegate.ContentPermission.VALUE_DENY);
+            }
+        });
         sharedSession.setPromptDelegate(new FilePickerDelegate());
         sharedSession.setNavigationDelegate(new GeckoSession.NavigationDelegate() {
             @Override

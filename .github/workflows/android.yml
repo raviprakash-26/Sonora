@@ -93,7 +93,7 @@ jobs:
           # AdGuard's short_name message key, even though the Firefox package contains it.
           node - <<'NODE'
           const fs = require('node:fs');
-          const path = 'android/app/src/main/assets/adguard/manifest.json';
+          const path = process.env.GITHUB_WORKSPACE + '/android/app/src/main/assets/adguard/manifest.json';
           const manifest = JSON.parse(fs.readFileSync(path, 'utf8'));
           manifest.permissions = (manifest.permissions || []).filter(permission => permission !== 'contextMenus');
           manifest.short_name = 'AdGuard';
@@ -104,7 +104,7 @@ jobs:
           if (!manifest.permissions.includes('webRequest') || !manifest.permissions.includes('webRequestBlocking')) {
             throw new Error('AdGuard request filtering permissions were unexpectedly changed');
           }
-          if (!fs.existsSync('android/app/src/main/assets/adguard/_locales/en/messages.json')) {
+          if (!fs.existsSync(process.env.GITHUB_WORKSPACE + '/android/app/src/main/assets/adguard/_locales/en/messages.json')) {
             throw new Error('AdGuard default English locale was not packaged');
           }
           console.log('Prepared AdGuard manifest for GeckoView:', manifest.permissions.join(', '));

@@ -63,6 +63,37 @@ function player() {
   return { controller, engine, calls, wait: (ms) => { time += ms; } };
 }
 
+test('background playback keeps YouTube playing when SONORA is hidden', async () => {
+  const { controller, engine, calls } = player();
+  controller.setBackgroundPlayback(true);
+  await controller.playItems([{ source: 'youtube', id: 'yt-track' }]);
+  calls.length = 0;
+  globalThis.document.hidden = true;
+
+  controller.onVisibility(true);
+  controller.onState(engine, 'playing');
+
+  assert.deepEqual(calls, []);
+  assert.equal(controller.resumeOnReturn, false);
+});
+
+test('disabled background playback keeps the previous hide-and-resume behavior', async () => {
+  const { controller, calls } = player();
+  controller.setBackgroundPlayback(false);
+  await controller.playItems([{ source: 'youtube', id: 'yt-track' }]);
+  calls.length = 0;
+  globalThis.document.hidden = true;
+
+  controller.onVisibility(true);
+  assert.deepEqual(calls, [['pause']]);
+  assert.equal(controller.resumeOnReturn, true);
+
+  globalThis.document.hidden = false;
+  controller.onVisibility(false);
+  assert.deepEqual(calls, [['pause'], ['play']]);
+  assert.equal(controller.resumeOnReturn, false);
+});
+
 test('sleep timer pauses only once its time has passed', () => {
   const { controller, engine, calls, wait } = player();
   controller.engine = engine;

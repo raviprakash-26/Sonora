@@ -92,8 +92,9 @@ export class YouTubeEngine {
     this.videoId = item.id;
     this.setVolume(this.volume, this.muted);
     const request = { videoId: item.id, startSeconds: start };
-    // Never start a video the person cannot see.
-    if (autoplay && !document.hidden) this.player.loadVideoById(request);
+    // SONORA can allow background playback when the user enables it in Settings.
+    const backgroundAllowed = this.events.backgroundPlaybackAllowed?.() === true;
+    if (autoplay && (!document.hidden || backgroundAllowed)) this.player.loadVideoById(request);
     else {
       this.player.cueVideoById(request);
       this.events.state(this, 'paused');

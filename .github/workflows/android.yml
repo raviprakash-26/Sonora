@@ -13,7 +13,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     outputs:
-      test: \${{ steps.key.outputs.test }}
+      test: ${{ steps.key.outputs.test }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -101,20 +101,32 @@ jobs:
       - name: Prepare the signing key
         id: key
         env:
-          ANDROID_SIGNING_KEY: \${{ secrets.ANDROID_SIGNING_KEY }}
+          ANDROID_SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY }}
         run: |
           store="$RUNNER_TEMP/signing.p12"
-          if [ -n "$ANDROID_SIGNING_KEY" ]; then
-            password="\${ANDROID_SIGNING_KEY%%:*}"
+          use_test_key=true
+          if [[ "$ANDROID_SIGNING_KEY" == *:* ]]; then
+            password="${ANDROID_SIGNING_KEY%%:*}"
+            encoded="${ANDROID_SIGNING_KEY#*:}"
             echo "::add-mask::$password"
-            printf '%s' "\${ANDROID_SIGNING_KEY#*:}" | base64 -d > "$store"
-            test=false
-          else
+            # Use a configured key only when it decodes and opens as PKCS#12.
+            if [ -n "$password" ] && [ -n "$encoded" ] \
+              && printf '%s' "$encoded" | base64 -d > "$store" 2>/dev/null \
+              && keytool -list -storetype PKCS12 -keystore "$store" -storepass "$password" >/dev/null 2>&1; then
+              use_test_key=false
+            else
+              echo "::warning::ANDROID_SIGNING_KEY is invalid; using a temporary test signing key."
+            fi
+          fi
+
+          if [ "$use_test_key" = true ]; then
             password="$(openssl rand -hex 24)"
             echo "::add-mask::$password"
             keytool -genkeypair -storetype PKCS12 -keystore "$store" -alias sonora -keyalg RSA -keysize 2048 \
               -validity 365 -dname "CN=SONORA test build" -storepass "$password" -keypass "$password"
             test=true
+          else
+            test=false
           fi
           echo "test=$test" >> "$GITHUB_OUTPUT"
           echo "SIGNING_STORE_FILE=$store" >> "$GITHUB_ENV"
@@ -123,20 +135,20 @@ jobs:
         run: gradle -p android --no-daemon :app:assembleRelease :app:bundleRelease
       - name: Verify and stage ABI-specific outputs
         env:
-          TEST_BUILD: \${{ steps.key.outputs.test }}
+          TEST_BUILD: ${{ steps.key.outputs.test }}
         run: |
           tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           apk_dir="android/app/build/outputs/apk/release"
           shopt -s nullglob
           apks=("$apk_dir"/*.apk)
-          if [ "\${#apks[@]}" -ne 3 ]; then
-            echo "::error::Expected exactly 3 ABI APKs; found \${#apks[@]}"
+          if [ "${#apks[@]}" -ne 3 ]; then
+            echo "::error::Expected exactly 3 ABI APKs; found ${#apks[@]}"
             ls -lah "$apk_dir"
             exit 1
           fi
           mkdir -p dist
           declare -A seen=()
-          for apk in "\${apks[@]}"; do
+          for apk in "${apks[@]}"; do
             badging="$("$tools/aapt2" dump badging "$apk")"
             abi="$(printf '%s\n' "$badging" | sed -n "s/^native-code: '\([^']*\)'.*/\1/p" | head -1)"
             case "$abi" in
@@ -146,7 +158,7 @@ jobs:
                 exit 1
                 ;;
             esac
-            if [ -n "\${seen[$abi]:-}" ]; then
+            if [ -n "${seen[$abi]:-}" ]; then
               echo "::error::Duplicate APK for ABI $abi"
               exit 1
             fi
@@ -167,7 +179,7 @@ jobs:
             echo "Verified $abi: $(du -h "$apk" | cut -f1)"
           done
           for abi in arm64-v8a armeabi-v7a x86_64; do
-            test -n "\${seen[$abi]:-}" || { echo "::error::Missing ABI APK: $abi"; exit 1; }
+            test -n "${seen[$abi]:-}" || { echo "::error::Missing ABI APK: $abi"; exit 1; }
           done
           aab="android/app/build/outputs/bundle/release/app-release.aab"
           test -f "$aab" || { echo "::error::Play App Bundle was not generated"; exit 1; }
@@ -203,7 +215,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: \${{ matrix.api }}
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           script: bash android/launch-test.sh dist/*.apk
@@ -220,8 +232,8 @@ jobs:
           path: dist
       - name: Publish architecture-specific downloads
         env:
-          GH_TOKEN: \${{ github.token }}
-          TEST_BUILD: \${{ needs.build.outputs.test }}
+          GH_TOKEN: ${{ github.token }}
+          TEST_BUILD: ${{ needs.build.outputs.test }}
         run: |
           version="$(grep '^versionName=' android/version.properties | cut -d= -f2)"
           if [ "$TEST_BUILD" = false ]; then

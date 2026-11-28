@@ -4,6 +4,7 @@ import { favouriteButton, addToPlaylistEntries, queueList } from './rows.js';
 import { formatTime, itemKey } from '../core/format.js';
 import { getFile } from '../core/store.js';
 import { followLyrics } from './views/lyrics.js';
+import { updateMediaSessionPlayback } from '../services/media-session.js';
 
 const BARS = 140;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -16,6 +17,7 @@ export class PlayerUI {
     this.borrowing = false;
     this.frame = 0;
     this.colourToken = 0;
+    this.lastMediaPositionAt = 0;
 
     const { controller } = app;
     this.buttons = {
@@ -46,7 +48,7 @@ export class PlayerUI {
     controller.addEventListener('state', () => this.state());
     controller.addEventListener('queue', () => this.queue());
     controller.addEventListener('volume', () => this.volumeChanged());
-    controller.addEventListener('time', () => this.tick());
+    controller.addEventListener('time', () => { this.tick(); this.updateMediaPosition(); });
     controller.addEventListener('sleep', () => this.sleepLabel());
     setInterval(() => controller.sleep && this.sleepLabel(), 15000);
     controller.addEventListener('borrow', (e) => { this.borrowing = e.detail; this.track(); });
@@ -160,7 +162,7 @@ export class PlayerUI {
     setButton(this.buttons.play, playing ? 'pause' : 'play', playing ? 'Pause' : 'Play');
     this.buttons.play.classList.toggle('buffering', controller.state === 'buffering');
     $('#app').classList.toggle('playing', playing);
-    if ('mediaSession' in navigator) navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
+    this.updateMediaPosition(true);
     this.queue(false);
     this.tick();
     this.animate();
@@ -203,6 +205,14 @@ export class PlayerUI {
     }
     $('#duration').textContent = controller.current ? formatTime(duration || NaN) : '';
     if (this.app.view === 'lyrics') followLyrics(this.app);
+    this.updateMediaPosition();
+  }
+
+  updateMediaPosition(force = false) {
+    const now = Date.now();
+    if (!force && now - this.lastMediaPositionAt < 1000) return;
+    this.lastMediaPositionAt = now;
+    updateMediaSessionPlayback(this.app.controller);
   }
 
   // Local files get a waveform to seek through; YouTube gets a plain line.
@@ -318,13 +328,32 @@ export class PlayerUI {
 
   mediaSession(item) {
     if (!('mediaSession' in navigator)) return;
-    // YouTube's player manages its own session.
-    if (item?.source !== 'local') { navigator.mediaSession.metadata = null; return; }
+    const session = navigator.mediaSession;
+
+    // The YouTube iframe manages its own metadata and controls.
+    if (item?.source !== 'local') {
+      session.metadata = null;
+      this.updateMediaPosition(true);
+      return;
+    }
+
     const track = this.app.library.tracks.get(item.id);
     const art = this.app.artwork.url(item);
-    navigator.mediaSession.metadata = new MediaMetadata({
-      title: item.title, artist: item.artist, album: item.album ?? '',
-      artwork: art ? [{ src: art, type: track?.art?.type }] : [],
-    });
+    const artwork = art
+      ? [{ src: art, ...(track?.art?.type ? { type: track.art.type } : {}) }]
+      : [];
+    try {
+      session.metadata = typeof globalThis.MediaMetadata === 'function'
+        ? new globalThis.MediaMetadata({
+          title: item.title || 'Unknown title',
+          artist: item.artist || 'Unknown artist',
+          album: item.album || '',
+          artwork,
+        })
+        : null;
+    } catch {
+      session.metadata = null;
+    }
+    this.updateMediaPosition(true);
   }
 }

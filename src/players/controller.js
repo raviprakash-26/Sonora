@@ -25,6 +25,7 @@ export class Controller extends EventTarget {
   get events() {
     return {
       state: (engine, state) => this.onState(engine, state),
+      time: (engine) => { if (engine === this.engine) this.emit('time'); },
       error: (engine, message, options) => this.onError(engine, message, options),
       blocked: (engine) => {
         if (engine !== this.engine) return;

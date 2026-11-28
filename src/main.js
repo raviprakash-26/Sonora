@@ -9,6 +9,7 @@ import { YouTubeEngine } from './players/youtube-engine.js';
 import { Controller } from './players/controller.js';
 import { YouTubeApi, bareItem } from './services/youtube-api.js';
 import * as auth from './services/google-auth.js';
+import { registerMediaSessionHandlers } from './services/media-session.js';
 import { $, h, closeMenu, icon, toast } from './ui/dom.js';
 import { Artwork } from './ui/artwork.js';
 import { PlayerUI } from './ui/player.js';
@@ -460,20 +461,7 @@ addEventListener('keydown', (e) => {
   run();
 });
 
-if ('mediaSession' in navigator) {
-  const handlers = {
-    play: () => controller.play(),
-    pause: () => controller.pause(),
-    previoustrack: () => controller.previous(),
-    nexttrack: () => controller.next(),
-    seekto: (d) => controller.seek(d.seekTime),
-  };
-  for (const [action, handler] of Object.entries(handlers)) {
-    // These drive local files. A hidden YouTube video is never resumed.
-    const guarded = (detail) => { if (!(document.hidden && controller.current?.source === 'youtube')) handler(detail); };
-    try { navigator.mediaSession.setActionHandler(action, guarded); } catch { /* unsupported action */ }
-  }
-}
+registerMediaSessionHandlers(controller);
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 

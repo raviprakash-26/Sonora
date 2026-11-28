@@ -13,6 +13,7 @@ No accounts of its own, no tracking, no build step and no runtime dependencies. 
 - **One queue:** mix files and videos, shuffle, repeat, play next, save playlists, mark favourites.
 - **Lyrics:** shows lyrics saved in a file's tags, and follows along when they are time-stamped (LRC).
 - **Equaliser** for your own files, with presets. **Sleep timer** for everything.
+- On Android, local music exposes track artwork, playback state, play/pause, previous/next and seek controls to the lock screen and notification media controls through the Media Session API.
 - **Playlist order:** drag songs, or use Move up and Move down in a song's menu.
 - **Five themes:** Dusk, Reef, Ember, Graphite and Daylight, with adjustable glow and glass blur.
 - Keyboard shortcuts, desktop and phone layouts, installable as a web app.
@@ -88,7 +89,7 @@ Your own audio files have none of these limits. The equaliser and lyrics apply t
 
 ## Android app
 
-Download the APK from the [releases page](https://github.com/raviprakash-26/afterglow/releases), open it on the phone and allow the install when asked. It needs Android 7 or newer and Chrome. The app is a [Trusted Web Activity](https://developer.chrome.com/docs/android/trusted-web-activity): it opens the published website, so website updates reach it without a new APK. The same YouTube limits apply.
+Download the APK from the [releases page](https://github.com/raviprakash-26/afterglow/releases), open it on the phone and allow the install when asked. It needs Android 7 or newer and Chrome. The app is a [Trusted Web Activity](https://developer.chrome.com/docs/android/trusted-web-activity): it opens the published website, so website updates reach it without a new APK. The same YouTube limits apply. Local-file playback publishes song metadata and seek position to Android's system media controls through Chrome's Media Session API; available controls depend on the browser and Android version.
 
 `.github/workflows/android.yml` builds and releases it when something in `android/` changes.
 

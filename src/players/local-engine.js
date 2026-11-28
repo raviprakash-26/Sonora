@@ -18,6 +18,8 @@ export class LocalEngine {
     on('playing', () => events.state(this, 'playing'));
     on('pause', () => !this.audio.ended && events.state(this, 'paused'));
     on('waiting', () => events.state(this, 'buffering'));
+    on('timeupdate', () => events.time?.(this));
+    on('durationchange', () => events.time?.(this));
     on('ended', () => events.state(this, 'ended'));
     on('error', () => events.error(this, 'This file could not be played. It may be damaged or an unsupported format.'));
   }

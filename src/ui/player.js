@@ -330,14 +330,15 @@ export class PlayerUI {
     if (!('mediaSession' in navigator)) return;
     const session = navigator.mediaSession;
 
-    // The YouTube iframe manages its own metadata and controls.
-    if (item?.source !== 'local') {
+    if (!item) {
       session.metadata = null;
       this.updateMediaPosition(true);
       return;
     }
 
-    const track = this.app.library.tracks.get(item.id);
+    // Advertise the SONORA queue item for local files and YouTube embeds alike.
+    // This lets headset/lock-screen skip actions target the mixed SONORA queue.
+    const track = item.source === 'local' ? this.app.library.tracks.get(item.id) : null;
     const art = this.app.artwork.url(item);
     const artwork = art
       ? [{ src: art, ...(track?.art?.type ? { type: track.art.type } : {}) }]
@@ -346,8 +347,8 @@ export class PlayerUI {
       session.metadata = typeof globalThis.MediaMetadata === 'function'
         ? new globalThis.MediaMetadata({
           title: item.title || 'Unknown title',
-          artist: item.artist || 'Unknown artist',
-          album: item.album || '',
+          artist: item.artist || (item.source === 'youtube' ? 'YouTube' : 'Unknown artist'),
+          album: item.album || (item.source === 'youtube' ? 'YouTube' : ''),
           artwork,
         })
         : null;

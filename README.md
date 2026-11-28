@@ -89,7 +89,7 @@ Your own audio files have none of these limits. The equaliser and lyrics apply t
 
 ## Android app
 
-Download the APK from the [releases page](https://github.com/raviprakash-26/afterglow/releases), open it on the phone and allow the install when asked. It needs Android 7 or newer. GeckoView and the AdGuard extension are packaged in the APK. The Android app is a native GeckoView shell. It loads the published SONORA web app and installs a pinned AdGuard Browser Extension Firefox Mobile build from assets bundled inside the APK. No separate browser or ad-blocking app is required. GeckoView media-session events are bridged to Android's native media session and media-style notification. The same YouTube API restrictions documented above still apply to SONORA's official embedded-player integration.
+Download the APK from the [releases page](https://github.com/raviprakash-26/afterglow/releases), open it on the phone and allow the install when asked. It needs Android 8.0 or newer (API 26). GeckoView and the AdGuard extension are packaged in the APK. The Android app is a native GeckoView shell. It loads the published SONORA web app and installs a pinned AdGuard Browser Extension Firefox Mobile build from assets bundled inside the APK. No separate browser or ad-blocking app is required. GeckoView media-session events are bridged to Android's native media session and media-style notification. The same YouTube API restrictions documented above still apply to SONORA's official embedded-player integration.
 
 `.github/workflows/android.yml` builds and releases it when something in `android/` changes.
 

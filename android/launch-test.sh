@@ -28,8 +28,8 @@ for _ in $(seq 1 300); do
   fi
 
   errors="$(adb logcat -d -s SONORA:E GeckoConsole:E)"
-  if echo "$errors" | grep -Eq "SONORA_ADGUARD_FAILED|SONORA_ADGUARD_FILTERING_FAILED|SONORA_ADGUARD_FILTERING_INACTIVE"; then
-    echo "::error::SONORA installed AdGuard, but its filtering engine failed or has no active rules."
+  if echo "$errors" | grep -Eq "SONORA_ADGUARD_FAILED|SONORA_ADGUARD_FILTERING_FAILED|SONORA_ADGUARD_FILTERING_INACTIVE|SONORA_BACKGROUND_PLAYBACK_FAILED"; then
+    echo "::error::SONORA could not initialize one of its built-in extensions."
     echo "$errors" | tail -160
     exit 1
   fi

@@ -78,6 +78,7 @@ test('background playback keeps YouTube playing when SONORA is hidden', async ()
 });
 
 test('disabled background playback keeps the previous hide-and-resume behavior', async () => {
+  globalThis.document.hidden = false;
   const { controller, calls } = player();
   controller.setBackgroundPlayback(false);
   await controller.playItems([{ source: 'youtube', id: 'yt-track' }]);

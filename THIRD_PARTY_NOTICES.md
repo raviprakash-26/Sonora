@@ -8,7 +8,7 @@
 - Extension ID: `adguardadblocker@adguard.com`
 - License: GNU General Public License v3.0 (GPL-3.0)
 - The Android workflow checks out this exact upstream commit, builds the Firefox target, and packages its generated files into `android/app/src/main/assets/adguard/`. Generated extension files are not committed to SONORA's repository.
-- The GeckoView-specific build removes the unsupported `contextMenus` permission, makes `short_name` the literal `AdGuard`, adds the privileged `geckoViewAddons` permission for Android-host native messaging, and increments the bundled extension version so an already-installed built-in add-on is refreshed.
+- The GeckoView-specific build removes the unsupported `contextMenus` permission, makes `short_name` the literal `AdGuard`, adds the `geckoViewAddons` and `nativeMessaging` permissions for Android-host native messaging, and increments the bundled extension version so an already-installed built-in add-on is refreshed.
 - The SONORA build skips only AdGuard's optional first-run onboarding tab because the app embeds one GeckoView tab and does not create browser tabs for `browser.tabs.create()`. The subsequent default-filter installation and `engine.start()` calls remain intact. After engine startup, AdGuard reports its active rule count and filtering-enabled state to the Android host via `runtime.sendNativeMessage`.
 - The corresponding source is available at the project URL and pinned commit above.
 

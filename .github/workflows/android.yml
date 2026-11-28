@@ -179,6 +179,7 @@ jobs:
           const manifest = JSON.parse(fs.readFileSync(path, 'utf8'));
           manifest.permissions = (manifest.permissions || []).filter(permission => permission !== 'contextMenus');
           if (!manifest.permissions.includes('geckoViewAddons')) manifest.permissions.push('geckoViewAddons');
+          if (!manifest.permissions.includes('nativeMessaging')) manifest.permissions.push('nativeMessaging');
           manifest.short_name = 'AdGuard';
           const versionParts = String(manifest.version).split('.');
           const buildNumber = Number(versionParts.pop());
@@ -186,7 +187,7 @@ jobs:
           manifest.version = [...versionParts, String(buildNumber + 1)].join('.');
           fs.writeFileSync(path, JSON.stringify(manifest, null, 2));
           if (manifest.permissions.includes('contextMenus')) throw new Error('Unsupported contextMenus permission remains');
-          for (const permission of ['webRequest', 'webRequestBlocking', 'geckoViewAddons']) {
+          for (const permission of ['webRequest', 'webRequestBlocking', 'geckoViewAddons', 'nativeMessaging']) {
             if (!manifest.permissions.includes(permission)) throw new Error('Required AdGuard permission missing: ' + permission);
           }
           if (!fs.existsSync(process.env.GITHUB_WORKSPACE + '/android/app/src/main/assets/adguard/_locales/en/messages.json')) {

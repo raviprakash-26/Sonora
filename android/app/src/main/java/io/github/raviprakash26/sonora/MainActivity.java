@@ -193,7 +193,8 @@ public final class MainActivity extends Activity {
             public void onStop(GeckoSession session, MediaSession mediaSession) {
                 if (activeMediaSession == mediaSession) {
                     currentPlaying = false;
-                    MediaPlaybackService.stopPlayback(MainActivity.this);
+                    // A YouTube ENDED transition can briefly report STOP before its next item activates.
+                    MediaPlaybackService.scheduleStopPlayback(MainActivity.this);
                 }
             }
 

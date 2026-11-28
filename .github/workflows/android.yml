@@ -159,8 +159,7 @@ jobs:
           # Verify Android's APK asset packager retained AdGuard's required underscore locale folder.
           echo "--- packaged AdGuard locale assets"
           unzip -l "$apk" | grep -F 'assets/adguard/_locales/' | head -20 || true
-          unzip -l "$apk" | grep -F 'assets/adguard/_locales/en/messages.json' \\
-            || { echo "::error::AdGuard _locales/en/messages.json is missing from the APK assets"; exit 1; }
+          unzip -l "$apk" | grep -F 'assets/adguard/_locales/en/messages.json' || { echo "::error::AdGuard _locales/en/messages.json is missing from the APK assets"; exit 1; }
           "$tools/apksigner" verify --verbose --print-certs "$apk" | tee "$RUNNER_TEMP/signature.txt"
           "$tools/aapt2" dump badging "$apk" | grep -E "^(package|sdkVersion|targetSdkVersion|application-label:|uses-permission|launchable-activity)"
           mkdir dist

@@ -42,6 +42,7 @@ import java.util.UUID;
 public final class MainActivity extends Activity {
     private static final String TAG = "SONORA";
     private static final String ADGUARD_ASSET_URI = "resource://android/assets/adguard/";
+    private static final String BACKGROUND_PLAYBACK_ASSET_URI = "resource://android/assets/background-playback/";
     private static final int FILE_PICKER_REQUEST = 4107;
     private static final int NOTIFICATION_PERMISSION_REQUEST = 4108;
 
@@ -56,6 +57,8 @@ public final class MainActivity extends Activity {
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private boolean sonoraPageLoaded;
+    private boolean adGuardStartupComplete;
+    private boolean backgroundPlaybackStartupComplete;
     private GeckoView geckoView;
     private GeckoSession.PromptDelegate.FilePrompt pendingFilePrompt;
     private GeckoResult<GeckoSession.PromptDelegate.PromptResponse> pendingFileResult;
@@ -238,6 +241,7 @@ public final class MainActivity extends Activity {
                                                 "AdGuard started, but no active filtering rules were loaded.",
                                                 Toast.LENGTH_LONG).show();
                                     }
+                                    adGuardStartupComplete = true;
                                     loadSonoraOnce();
                                 });
                             } else if ("FILTERING_FAILED".equals(type)) {
@@ -250,7 +254,8 @@ public final class MainActivity extends Activity {
 
                     Log.i(TAG, "SONORA_ADGUARD_INSTALLED: " + extension.id);
                     mainHandler.postDelayed(() -> {
-                        if (!sonoraPageLoaded) {
+                        if (!adGuardStartupComplete) {
+                            adGuardStartupComplete = true;
                             Log.e(TAG, "SONORA_ADGUARD_FILTERING_TIMEOUT: engine did not report active rules");
                             Toast.makeText(this,
                                     "AdGuard is taking too long to initialize. SONORA will open without confirmed filtering.",
@@ -260,9 +265,32 @@ public final class MainActivity extends Activity {
                     }, ADGUARD_FILTERING_STARTUP_TIMEOUT_MS);
                 }), error -> runOnUiThread(() -> reportAdGuardStartupFailure(
                         error == null ? "unknown installation error" : error.getMessage())));
+        runtime.getWebExtensionController()
+                .ensureBuiltIn(BACKGROUND_PLAYBACK_ASSET_URI,
+                        getString(R.string.background_playback_extension_id))
+                .accept(extension -> runOnUiThread(() -> {
+                    if (extension == null) {
+                        reportBackgroundPlaybackStartupFailure("GeckoView returned no background playback extension");
+                        return;
+                    }
+                    backgroundPlaybackStartupComplete = true;
+                    Log.i(TAG, "SONORA_BACKGROUND_PLAYBACK_READY: " + extension.id);
+                    loadSonoraOnce();
+                }), error -> runOnUiThread(() -> reportBackgroundPlaybackStartupFailure(
+                        error == null ? "unknown installation error" : error.getMessage())));
+    }
+
+    private void reportBackgroundPlaybackStartupFailure(String reason) {
+        backgroundPlaybackStartupComplete = true;
+        Log.e(TAG, "SONORA_BACKGROUND_PLAYBACK_FAILED: " + reason);
+        Toast.makeText(this,
+                "Background playback helper could not be installed. SONORA will continue without it.",
+                Toast.LENGTH_LONG).show();
+        loadSonoraOnce();
     }
 
     private void reportAdGuardStartupFailure(String reason) {
+        adGuardStartupComplete = true;
         Log.e(TAG, "SONORA_ADGUARD_FAILED: " + reason);
         Toast.makeText(this,
                 "AdGuard could not start its filtering engine: " + reason,
@@ -271,7 +299,8 @@ public final class MainActivity extends Activity {
     }
 
     private void loadSonoraOnce() {
-        if (sonoraPageLoaded || sharedSession == null) return;
+        if (sonoraPageLoaded || sharedSession == null
+                || !adGuardStartupComplete || !backgroundPlaybackStartupComplete) return;
         sonoraPageLoaded = true;
         loadSonora();
     }

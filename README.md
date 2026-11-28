@@ -89,15 +89,19 @@ Your own audio files have none of these limits. The equaliser and lyrics apply t
 
 ## Android app
 
-Download the APK from the [releases page](https://github.com/raviprakash-26/afterglow/releases), open it on the phone and allow the install when asked. It needs Android 8.0 or newer (API 26). GeckoView and the AdGuard extension are packaged in the APK. The Android app is a native GeckoView shell. It loads the published SONORA web app and installs a pinned AdGuard Browser Extension Firefox Mobile build from assets bundled inside the APK. No separate browser or ad-blocking app is required. GeckoView media-session events are bridged to Android's native media session and media-style notification. The same YouTube API restrictions documented above still apply to SONORA's official embedded-player integration.
+SONORA is distributed as **separate ABI-specific APKs** so Android phones do not download GeckoView's native libraries for other CPU architectures. Download the file matching your device from the [releases page](https://github.com/raviprakash-26/afterglow/releases):
 
-`.github/workflows/android.yml` builds and releases it when something in `android/` changes.
+- **SONORA-arm64-v8a** — recommended for most modern Android phones.
+- **SONORA-armeabi-v7a** — for older 32-bit ARM phones.
+- **SONORA-x86_64** — for Android emulators and compatible Intel devices.
+- **SONORA.aab** — Android App Bundle for Google Play; Play generates device-specific APKs from it.
 
-- **Signing:** add a repository secret `ANDROID_SIGNING_KEY` holding `password:base64-of-a-PKCS12-keystore` (key alias `sonora`). Keep a private backup, and never commit it. Without the secret you get a test build.
-- **Bundled AdGuard:** the Android workflow builds the AdGuard Firefox Mobile target from a pinned upstream commit and packages it into `android/app/src/main/assets/adguard/`. The APK enables filtering automatically and omits a separate extension settings screen for this basic integration.
-- **Storage migration:** GeckoView has its own browser profile. Tracks imported into the previous Chrome/TWA storage are not copied automatically; re-import the original audio files after installing this version.
+It needs Android 8.0 or newer (API 26). GeckoView and the AdGuard extension are packaged in SONORA; no separate browser or ad-blocker app is required. The native Android media-session bridge provides lock-screen and notification controls.
+
+- **Signing:** add the repository secret `ANDROID_SIGNING_KEY` holding `password:base64-of-a-PKCS12-keystore` (key alias `sonora`). Without it, CI publishes test-signed APKs.
+- **Bundled AdGuard:** the Android workflow builds the pinned AdGuard Firefox Mobile source, applies GeckoView manifest compatibility adjustments, and packages it into the APK.
+- **Storage migration:** GeckoView has its own browser profile. Tracks imported into the previous Chrome/TWA storage are not copied automatically; re-import original audio files after installing this version.
 - **New version:** raise both numbers in `android/version.properties` and push.
-- **Your own copy:** change the application ID, the address in `strings.xml` and `AndroidManifest.xml`, and the fingerprint in `assetlinks.json`.
 
 ## Publish it
 

@@ -46,6 +46,16 @@ android {
         versionName version.getProperty('versionName')
     }
 
+    // Build one APK per device architecture; do not produce a universal APK.
+    splits {
+        abi {
+            enable true
+            reset()
+            include 'arm64-v8a', 'armeabi-v7a', 'x86_64'
+            universalApk false
+        }
+    }
+
     signingConfigs {
         release {
             def store = System.getenv('SIGNING_STORE_FILE')

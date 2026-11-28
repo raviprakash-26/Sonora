@@ -13,12 +13,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     outputs:
-      test: ${{ steps.key.outputs.test }}
+      test: \${{ steps.key.outputs.test }}
     steps:
       - uses: actions/checkout@v4
-
-      # Build the upstream AdGuard Firefox Mobile target from a pinned commit.
-      # Sparse checkout omits Chromium, Edge, and unrelated filter databases.
       - uses: actions/checkout@v4
         with:
           repository: AdguardTeam/AdguardBrowserExtension
@@ -46,29 +43,22 @@ jobs:
             Extension/types
             Extension/web-accessible-resources
           sparse-checkout-cone-mode: true
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-
       - uses: pnpm/action-setup@v4
         with:
           version: 10.33.4
           run_install: false
-
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: pnpm
           cache-dependency-path: adguard-source/pnpm-lock.yaml
-
       - name: Build AdGuard Firefox Mobile extension
         working-directory: adguard-source
         run: |
-          # The current source pins an MV3 ruleset package from AdGuard's private registry.
-          # The Firefox build uses the checked-in Firefox filter assets, so use the public
-          # npm-published ruleset package needed by shared build configuration instead.
           pnpm pkg set 'devDependencies.@adguard/dnr-rulesets=5.0.20261013160024'
           pnpm install --no-frozen-lockfile --registry=https://registry.npmjs.org
           pnpm release firefox-amo
@@ -77,21 +67,13 @@ jobs:
           const fs = require('node:fs');
           const manifest = JSON.parse(fs.readFileSync('build/release/firefox-amo/manifest.json', 'utf8'));
           const id = manifest.browser_specific_settings?.gecko?.id;
-          if (id !== 'adguardadblocker@adguard.com') {
-            throw new Error('Unexpected AdGuard extension ID: ' + id);
-          }
+          if (id !== 'adguardadblocker@adguard.com') throw new Error('Unexpected AdGuard extension ID: ' + id);
           if (!manifest.background || !manifest.permissions?.includes('webRequest')) {
-            throw new Error('AdGuard build is missing required background or request-filtering capabilities');
+            throw new Error('AdGuard build is missing required request-filtering capabilities');
           }
-          console.log('Verified AdGuard Firefox extension', id, manifest.version);
           NODE
           mkdir -p "$GITHUB_WORKSPACE/android/app/src/main/assets/adguard"
           cp -a build/release/firefox-amo/. "$GITHUB_WORKSPACE/android/app/src/main/assets/adguard/"
-          # GeckoView does not expose the optional browser.contextMenus API. AdGuard's
-          # source guards that API with an existence check, so keep filtering permissions
-          # intact and omit only the unsupported optional context-menu capability.
-          # Use a literal short_name because GeckoView's manifest localizer does not resolve
-          # AdGuard's short_name message key, even though the Firefox package contains it.
           node - <<'NODE'
           const fs = require('node:fs');
           const path = process.env.GITHUB_WORKSPACE + '/android/app/src/main/assets/adguard/manifest.json';
@@ -99,42 +81,33 @@ jobs:
           manifest.permissions = (manifest.permissions || []).filter(permission => permission !== 'contextMenus');
           manifest.short_name = 'AdGuard';
           fs.writeFileSync(path, JSON.stringify(manifest, null, 2) + '\n');
-          if (manifest.permissions.includes('contextMenus')) {
-            throw new Error('GeckoView-incompatible contextMenus permission remains in AdGuard manifest');
-          }
+          if (manifest.permissions.includes('contextMenus')) throw new Error('Unsupported contextMenus permission remains');
           if (!manifest.permissions.includes('webRequest') || !manifest.permissions.includes('webRequestBlocking')) {
-            throw new Error('AdGuard request filtering permissions were unexpectedly changed');
+            throw new Error('AdGuard request-filtering permissions were unexpectedly changed');
           }
           if (!fs.existsSync(process.env.GITHUB_WORKSPACE + '/android/app/src/main/assets/adguard/_locales/en/messages.json')) {
-            throw new Error('AdGuard default English locale was not packaged');
+            throw new Error('AdGuard default English locale is missing');
           }
-          console.log('Prepared AdGuard manifest for GeckoView:', manifest.permissions.join(', '));
           NODE
-
       - name: Install Android 17 preview SDK
         run: |
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           "$sdkmanager" --channel=3 --install "platforms;android-37.0" "build-tools;37.0.0"
           test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
-          # Some Android Gradle tooling resolves compileSdk 37 using the unsuffixed folder name.
           ln -sfn android-37.0 "$ANDROID_HOME/platforms/android-37"
-
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 9.3.1
-
-      # With the ANDROID_SIGNING_KEY secret ("password:base64 keystore") this builds the real release.
-      # Without it, a throwaway key signs a test build.
       - name: Prepare the signing key
         id: key
         env:
-          ANDROID_SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY }}
+          ANDROID_SIGNING_KEY: \${{ secrets.ANDROID_SIGNING_KEY }}
         run: |
           store="$RUNNER_TEMP/signing.p12"
           if [ -n "$ANDROID_SIGNING_KEY" ]; then
-            password="${ANDROID_SIGNING_KEY%%:*}"
+            password="\${ANDROID_SIGNING_KEY%%:*}"
             echo "::add-mask::$password"
-            printf '%s' "${ANDROID_SIGNING_KEY#*:}" | base64 -d > "$store"
+            printf '%s' "\${ANDROID_SIGNING_KEY#*:}" | base64 -d > "$store"
             test=false
           else
             password="$(openssl rand -hex 24)"
@@ -146,37 +119,69 @@ jobs:
           echo "test=$test" >> "$GITHUB_OUTPUT"
           echo "SIGNING_STORE_FILE=$store" >> "$GITHUB_ENV"
           echo "SIGNING_PASSWORD=$password" >> "$GITHUB_ENV"
-
-      - name: Build the APK with GeckoView and AdGuard
-        run: gradle -p android --no-daemon :app:assembleRelease
-
-      - name: Check the APK
+      - name: Build ABI-specific APKs and Play App Bundle
+        run: gradle -p android --no-daemon :app:assembleRelease :app:bundleRelease
+      - name: Verify and stage ABI-specific outputs
         env:
-          TEST_BUILD: ${{ steps.key.outputs.test }}
+          TEST_BUILD: \${{ steps.key.outputs.test }}
         run: |
           tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
-          apk=android/app/build/outputs/apk/release/app-release.apk
-          # Verify Android's APK asset packager retained AdGuard's required underscore locale folder.
-          echo "--- packaged AdGuard locale assets"
-          unzip -l "$apk" | grep -F 'assets/adguard/_locales/' | head -20 || true
-          unzip -l "$apk" | grep -F 'assets/adguard/_locales/en/messages.json' || { echo "::error::AdGuard _locales/en/messages.json is missing from the APK assets"; exit 1; }
-          "$tools/apksigner" verify --verbose --print-certs "$apk" | tee "$RUNNER_TEMP/signature.txt"
-          "$tools/aapt2" dump badging "$apk" | grep -E "^(package|sdkVersion|targetSdkVersion|application-label:|uses-permission|launchable-activity)"
-          mkdir dist
-          if [ "$TEST_BUILD" = false ]; then
-            expected="$(grep -oE '([0-9A-F]{2}:){31}[0-9A-F]{2}' android/assetlinks.json | tr -d ':' | tr 'A-F' 'a-f')"
-            grep -q "certificate SHA-256 digest: $expected" "$RUNNER_TEMP/signature.txt" \
-              || { echo "::error::The signing key does not match android/assetlinks.json"; exit 1; }
-            cp "$apk" dist/SONORA.apk
-          else
-            cp "$apk" dist/SONORA-test.apk
+          apk_dir="android/app/build/outputs/apk/release"
+          shopt -s nullglob
+          apks=("$apk_dir"/*.apk)
+          if [ "\${#apks[@]}" -ne 3 ]; then
+            echo "::error::Expected exactly 3 ABI APKs; found \${#apks[@]}"
+            ls -lah "$apk_dir"
+            exit 1
           fi
+          mkdir -p dist
+          declare -A seen=()
+          for apk in "\${apks[@]}"; do
+            badging="$("$tools/aapt2" dump badging "$apk")"
+            abi="$(printf '%s\n' "$badging" | sed -n "s/^native-code: '\([^']*\)'.*/\1/p" | head -1)"
+            case "$abi" in
+              arm64-v8a|armeabi-v7a|x86_64) ;;
+              *)
+                echo "::error::APK does not contain exactly one supported ABI: $apk ($abi)"
+                exit 1
+                ;;
+            esac
+            if [ -n "\${seen[$abi]:-}" ]; then
+              echo "::error::Duplicate APK for ABI $abi"
+              exit 1
+            fi
+            seen[$abi]=1
+            unzip -l "$apk" | grep -F 'assets/adguard/_locales/en/messages.json' \
+              || { echo "::error::AdGuard locale file missing from $apk"; exit 1; }
+            "$tools/apksigner" verify --verbose --print-certs "$apk" > "$RUNNER_TEMP/signature-$abi.txt"
+            printf '%s\n' "$badging" | grep -q "package: name='io.github.raviprakash26.sonora'" \
+              || { echo "::error::Unexpected Android package in $apk"; exit 1; }
+            if [ "$TEST_BUILD" = false ]; then
+              expected="$(grep -oE '([0-9A-F]{2}:){31}[0-9A-F]{2}' android/assetlinks.json | tr -d ':' | tr 'A-F' 'a-f')"
+              grep -q "certificate SHA-256 digest: $expected" "$RUNNER_TEMP/signature-$abi.txt" \
+                || { echo "::error::Signing key does not match assetlinks.json for $abi"; exit 1; }
+              cp "$apk" "dist/SONORA-$abi.apk"
+            else
+              cp "$apk" "dist/SONORA-$abi-test.apk"
+            fi
+            echo "Verified $abi: $(du -h "$apk" | cut -f1)"
+          done
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            test -n "\${seen[$abi]:-}" || { echo "::error::Missing ABI APK: $abi"; exit 1; }
+          done
+          aab="android/app/build/outputs/bundle/release/app-release.aab"
+          test -f "$aab" || { echo "::error::Play App Bundle was not generated"; exit 1; }
+          cp "$aab" dist/SONORA.aab
+          echo "--- Final distribution files"
+          ls -lh dist/
       - uses: actions/upload-artifact@v4
         with:
-          name: apk
-          path: dist/*.apk
-
-  # The emulator test waits for GeckoView and the bundled AdGuard add-on to initialize.
+          name: android-distribution
+          path: dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sonora-x86_64-emulator
+          path: dist/SONORA-x86_64*.apk
   launch:
     needs: build
     runs-on: ubuntu-latest
@@ -189,7 +194,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: apk
+          name: sonora-x86_64-emulator
           path: dist
       - name: Allow the emulator to use hardware acceleration
         run: |
@@ -198,11 +203,10 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: ${{ matrix.api }}
+          api-level: \${{ matrix.api }}
           target: google_apis
           arch: x86_64
           script: bash android/launch-test.sh dist/*.apk
-
   release:
     needs: [build, launch]
     runs-on: ubuntu-latest
@@ -212,24 +216,26 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: apk
+          name: android-distribution
           path: dist
-      - name: Release
+      - name: Publish architecture-specific downloads
         env:
-          GH_TOKEN: ${{ github.token }}
-          TEST_BUILD: ${{ needs.build.outputs.test }}
+          GH_TOKEN: \${{ github.token }}
+          TEST_BUILD: \${{ needs.build.outputs.test }}
         run: |
           version="$(grep '^versionName=' android/version.properties | cut -d= -f2)"
           if [ "$TEST_BUILD" = false ]; then
             tag="android-v$version"
             if gh release view "$tag" > /dev/null 2>&1; then
-              echo "::notice::$tag is already released. Raise the version in android/version.properties for a new one."
+              echo "::notice::$tag already exists. Raise android/version.properties for a new official release."
               exit 0
             fi
-            gh release create "$tag" dist/SONORA.apk --target "$GITHUB_SHA" --latest --title "SONORA $version for Android" \
-              --notes "Download **SONORA.apk** on your Android phone and open it to install. AdGuard is bundled."
+            gh release create "$tag" dist/*.apk dist/SONORA.aab --target "$GITHUB_SHA" --latest \
+              --title "SONORA $version for Android" \
+              --notes "Choose **SONORA-arm64-v8a.apk** for most modern Android phones, **SONORA-armeabi-v7a.apk** for older 32-bit ARM phones, or **SONORA-x86_64.apk** for emulators/compatible Intel devices. **SONORA.aab** is the Play Store App Bundle."
           else
             gh release delete android-test --yes --cleanup-tag > /dev/null 2>&1 || true
-            gh release create android-test dist/SONORA-test.apk --target "$GITHUB_SHA" --prerelease --title "SONORA $version test build" \
-              --notes "Test build signed with a temporary key. Uninstall it before installing the official release. Includes GeckoView and bundled AdGuard."
+            gh release create android-test dist/*.apk dist/SONORA.aab --target "$GITHUB_SHA" --prerelease \
+              --title "SONORA $version Android ABI builds" \
+              --notes "Choose **SONORA-arm64-v8a-test.apk** for most modern Android phones, **SONORA-armeabi-v7a-test.apk** for older 32-bit ARM phones, or **SONORA-x86_64-test.apk** for emulators/compatible Intel devices. **SONORA.aab** is for Play Store testing. Test APKs use a temporary signing key; uninstall an older differently-signed SONORA before installing."
           fi

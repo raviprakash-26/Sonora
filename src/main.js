@@ -33,6 +33,7 @@ const emptySearch = () => ({ query: '', musicOnly: true, items: [], nextPageToke
 const settings = store.loadSettings();
 const library = new Library();
 const controller = new Controller(new Queue(), settings.volume, settings.muted);
+controller.setBackgroundPlayback(settings.backgroundPlayback);
 // With a relay, a key saved in this browser earlier is no longer used.
 const api = new YouTubeApi(() => (CONFIG.searchRelay ? '' : settings.apiKey), auth.getToken, CONFIG.searchRelay);
 const queueItems = () => controller.queue.entries.map((e) => e.item);
@@ -82,6 +83,7 @@ const app = {
     store.saveSettings(settings);
     applyAppearance();
     if (key === 'eq') engines.local.setEqualizer(value);
+    if (key === 'backgroundPlayback') controller.setBackgroundPlayback(value);
     if (key === 'theme' || key === 'artworkColor') player.colour();
   },
 

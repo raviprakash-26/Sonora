@@ -326,14 +326,14 @@ jobs:
           node - <<'NODE'
           const fs = require('node:fs');
           const strings = fs.readFileSync('android/app/src/main/res/values/strings.xml', 'utf8');
-          const match = strings.match(/<string name="start_url"[^>]*>([^<]+)<\\/string>/);
+          const match = strings.match(/<string name="start_url"[^>]*>([^<]+)<[/]string>/);
           const expected = 'https://raviprakash-26.github.io/afterglow/';
           if (!match || match[1].trim() !== expected) {
             throw new Error('Android start_url must match the actual GitHub Pages site: ' + expected);
           }
           const manifestPath = 'android/app/src/main/assets/media-controls/manifest.json';
           const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-          const expectedMatch = expected.replace(/\\/$/, '') + '/*';
+          const expectedMatch = (expected.endsWith('/') ? expected.slice(0, -1) : expected) + '/*';
           if (!manifest.content_scripts?.some(script => script.matches?.includes(expectedMatch))) {
             throw new Error('Native media-controls extension must match ' + expectedMatch);
           }

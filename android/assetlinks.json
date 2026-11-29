@@ -4,7 +4,7 @@
     "target": {
       "namespace": "android_app",
       "package_name": "io.github.raviprakash26.sonora",
-      "sha256_cert_fingerprints": ["A9:4C:CA:68:BC:7A:EC:80:43:C1:5A:2E:59:39:50:40:5C:D6:4B:8A:99:0B:DF:A2:EE:D1:0E:C4:AA:A7:E4:92"]
+      "sha256_cert_fingerprints": ["C3:8A:79:5B:D4:A1:51:D5:2E:73:F6:B6:83:ED:D1:DA:9D:F3:12:81:12:43:4A:05:EA:61:54:D2:0B:B4:24:07"]
     }
   }
 ]

@@ -268,7 +268,7 @@ jobs:
             },
             "content_scripts": [
               {
-                "matches": ["https://raviprakash-26.github.io/Sonora/*"],
+                "matches": ["https://raviprakash-26.github.io/afterglow/*"],
                 "js": ["media-controls.js"],
                 "run_at": "document_start"
               }

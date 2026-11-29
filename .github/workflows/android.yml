@@ -321,6 +321,24 @@ jobs:
           }
           console.log('Prepared SONORA native media-control extension.');
           NODE
+      - name: Verify Android uses the published GitHub Pages origin
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const strings = fs.readFileSync('android/app/src/main/res/values/strings.xml', 'utf8');
+          const match = strings.match(/<string name="start_url"[^>]*>([^<]+)<\\/string>/);
+          const expected = 'https://raviprakash-26.github.io/afterglow/';
+          if (!match || match[1].trim() !== expected) {
+            throw new Error('Android start_url must match the actual GitHub Pages site: ' + expected);
+          }
+          const manifestPath = 'android/app/src/main/assets/media-controls/manifest.json';
+          const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+          const expectedMatch = expected.replace(/\\/$/, '') + '/*';
+          if (!manifest.content_scripts?.some(script => script.matches?.includes(expectedMatch))) {
+            throw new Error('Native media-controls extension must match ' + expectedMatch);
+          }
+          console.log('Verified SONORA Android start URL and media-control extension origin: ' + expected);
+          NODE
       - name: Install Android 17 preview SDK
         run: |
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"

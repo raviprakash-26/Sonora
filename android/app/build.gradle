@@ -81,7 +81,9 @@ android {
             signingConfig signingConfigs.release
             // Shrink release code and Android resources without changing app features.
             minifyEnabled true
-            shrinkResources true
+            // Resource shrinking currently conflicts with ABI splits + bundleRelease in AGP 9.
+            // Keep R8 code shrinking enabled; revisit resource shrinking after the AGP fix.
+            shrinkResources false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
         }
     }

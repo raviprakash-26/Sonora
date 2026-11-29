@@ -13,6 +13,14 @@ android {
     // AAPT's default asset filter drops directories beginning with "_".
     // GeckoView WebExtensions require the "_locales" directory at runtime.
     // Replace the defaults explicitly, keeping their ordinary exclusions but removing <dir>_*.
+    packaging {
+        jniLibs {
+            // Compress GeckoView's large native libraries in the downloadable APK.
+            // Android extracts them during installation.
+            useLegacyPackaging true
+        }
+    }
+
     androidResources {
         ignoreAssetsPatterns.clear()
         ignoreAssetsPatterns.addAll([

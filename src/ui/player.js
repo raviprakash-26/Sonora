@@ -23,7 +23,7 @@ export class PlayerUI {
     this.buttons = {
       shuffle: iconButton('shuffle', 'Shuffle', () => controller.toggleShuffle()),
       prev: iconButton('prev', 'Previous', () => controller.previous()),
-      play: iconButton('play', 'Play', () => controller.toggle(), 'play-button'),
+      play: iconButton('play', 'Play', () => controller.current?.source === 'local' ? this.toggleTurntable() : controller.toggle(), 'play-button'),
       next: iconButton('next', 'Next', () => controller.next()),
       repeat: iconButton('repeat', 'Repeat', () => controller.cycleRepeat()),
       mute: iconButton('volume', 'Mute', () => controller.setVolume(controller.volume, !controller.muted)),
@@ -296,7 +296,10 @@ export class PlayerUI {
     this.buttons.play.classList.toggle('buffering', controller.state === 'buffering');
     $('#app').classList.toggle('playing', playing);
     if (!this.needleDragging && controller.current?.source === 'local') {
-      this.setNeedleAngle(playing ? 108 : 80);
+      // Hardware/media-session play should lower a lifted stylus; pausing lifts it.
+      // When the person manually drags the needle within the groove, keep that position.
+      if (playing && !this.needleOnRecord) this.setNeedleAngle(108);
+      else if (!playing) this.setNeedleAngle(80);
     }
     this.updateTurntable();
     this.updateMediaPosition(true);

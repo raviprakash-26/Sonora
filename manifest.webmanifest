@@ -1,6 +1,6 @@
 {
-  "name": "SONORA",
-  "short_name": "SONORA",
+  "name": "Sonora",
+  "short_name": "Sonora",
   "description": "An open-source player for your music files, YouTube and YouTube Music.",
   "start_url": "./",
   "scope": "./",

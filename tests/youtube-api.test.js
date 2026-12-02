@@ -57,7 +57,7 @@ test('imports every page of a public YouTube playlist and filters unavailable vi
       return new Response(JSON.stringify(pageToken
         ? { items: [
           { contentDetails: { videoId: 'lmnopqrstuv' } },
-          { contentDetails: { videoId: 'unavailable1' } },
+          { contentDetails: { videoId: 'unavailabl1' } },
         ] }
         : {
           items: [{ contentDetails: { videoId: 'abcdefghijk' } }],
@@ -79,7 +79,7 @@ test('imports every page of a public YouTube playlist and filters unavailable vi
           status: { embeddable: true },
         },
         {
-          id: 'unavailable1',
+          id: 'unavailabl1',
           snippet: { title: 'Unavailable song', channelTitle: 'Artist Three' },
           contentDetails: { duration: 'PT5M' },
           status: { embeddable: false },

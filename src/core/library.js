@@ -6,6 +6,17 @@ import { itemKey, moveItem } from './format.js';
 const AUDIO_NAME = /\.(mp3|m4a|aac|ogg|oga|opus|flac|wav)$/i;
 const STALE_AFTER = 30 * 24 * 60 * 60 * 1000;
 
+export function updateLocalItems(items, id, title) {
+  let updated = 0;
+  for (const item of items) {
+    if (item?.source === 'local' && item.id === id) {
+      item.title = title;
+      updated++;
+    }
+  }
+  return updated;
+}
+
 export const isAudioFile = (file) => file.type.startsWith('audio/') || AUDIO_NAME.test(file.name);
 
 function readDuration(file) {
@@ -50,6 +61,35 @@ export class Library extends EventTarget {
   }
 
   localItems() { return [...this.tracks.values()].map((t) => this.itemFor(t)); }
+
+  async renameTrack(id, title) {
+    const track = this.tracks.get(id);
+    const nextTitle = String(title ?? '').trim();
+    if (!track) throw new Error('This song is no longer in your library.');
+    if (!nextTitle || nextTitle.length > 120) throw new Error('Enter a song title between 1 and 120 characters.');
+    if (track.title === nextTitle) return false;
+
+    const previousTitle = track.title;
+    track.title = nextTitle;
+    updateLocalItems(this.favourites, id, nextTitle);
+    this.playlists.forEach((playlist) => updateLocalItems(playlist.items, id, nextTitle));
+
+    try {
+      await Promise.all([
+        store.saveDetails(track),
+        store.setValue('favourites', this.favourites),
+        store.setValue('playlists', this.playlists),
+      ]);
+    } catch (error) {
+      track.title = previousTitle;
+      updateLocalItems(this.favourites, id, previousTitle);
+      this.playlists.forEach((playlist) => updateLocalItems(playlist.items, id, previousTitle));
+      throw error;
+    }
+
+    this.changed();
+    return true;
+  }
 
   async importFiles(files, onProgress = () => {}) {
     const audio = [...files].filter(isAudioFile);

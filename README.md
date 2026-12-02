@@ -12,6 +12,7 @@ No accounts of its own, no tracking, no build step and no runtime dependencies. 
 - **Vinyl deck:** local tracks open on a retro turntable. Drag the tonearm onto the record to start playback, lift it off to pause, or use the previous, play/pause and next controls below the deck.
 - **YouTube and YouTube Music:** paste a song, video or playlist link. Search with the site’s relay or your own API key. Connect a Google account to import your playlists and liked music.
 - **One queue:** mix files and videos, shuffle, repeat, play next, save playlists, mark favourites.
+- **YouTube playlist import:** open **Playlists**, paste a YouTube or YouTube Music playlist URL or ID, and import up to 500 playable videos in order. Reimporting the same playlist updates its saved SONORA copy. Private playlists require connecting your Google account in Settings.
 - **Lyrics:** shows lyrics saved in a file's tags, and follows along when they are time-stamped (LRC).
 - **Equaliser** for your own files, with presets. **Sleep timer** for everything.
 - On Android, local music exposes track artwork, playback state, play/pause, previous/next and seek controls to the lock screen and notification media controls through the Media Session API.

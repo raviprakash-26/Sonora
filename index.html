@@ -103,7 +103,15 @@
             <span id="needle-status">STYLUS LIFTED</span>
             <span id="needle-hint">Drag the stylus onto the record to play</span>
           </div>
-          <div id="turntable-controls" aria-label="Turntable playback controls"></div>
+          <div class="turntable-control-row">
+            <div class="turntable-level turntable-level-left" aria-hidden="true">
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+            <div id="turntable-controls" aria-label="Turntable playback controls"></div>
+            <div class="turntable-level turntable-level-right" aria-hidden="true">
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+          </div>
           <canvas id="spectrum" aria-hidden="true"></canvas>
         </div>
         <div class="idle" aria-hidden="true"><span></span></div>

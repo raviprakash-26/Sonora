@@ -66,6 +66,28 @@ export function playlistsView(app) {
       } },
       h('input', { name: 'name', placeholder: 'Playlist name', maxlength: 80, required: true, 'aria-label': 'New playlist name', 'data-focus': 'new-playlist' }),
       h('button', { type: 'submit', class: 'button primary' }, 'Create playlist'))),
+    h('section', { class: 'panel playlist-import' },
+      h('h2', {}, 'Import from YouTube'),
+      h('p', {}, 'Paste a YouTube or YouTube Music playlist link to save all its playable videos into SONORA. Public playlists import directly; for a private playlist, connect your Google account in Settings first.'),
+      h('form', { class: 'inline-form playlist-import-form', onsubmit: (e) => {
+        e.preventDefault();
+        app.importYouTubePlaylist(new FormData(e.target).get('playlist'));
+      } },
+      h('input', {
+        name: 'playlist',
+        type: 'text',
+        value: app.playlistImportUrl,
+        placeholder: 'https://www.youtube.com/playlist?list=…',
+        autocomplete: 'off',
+        spellcheck: 'false',
+        required: true,
+        'aria-label': 'YouTube playlist URL or ID',
+        'data-focus': 'youtube-playlist-import',
+      }),
+      h('button', { type: 'submit', class: 'button primary', disabled: app.playlistImportBusy },
+        app.playlistImportBusy ? 'Importing…' : 'Import playlist')),
+      app.playlistImportBusy && h('p', { class: 'hint loading', role: 'status' }, 'Fetching playlist details and videos…'),
+      app.playlistImportError && h('p', { class: 'hint', role: 'alert' }, app.playlistImportError)),
     h('ul', { class: 'tiles' },
       tile(app, FAVOURITES, 'Favourites', library.favourites),
       library.playlists.map((p) => tile(app, p.id, p.name, p.items))),

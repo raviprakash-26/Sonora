@@ -25,6 +25,44 @@ export function addToPlaylistEntries(app, items) {
 
 const ROW_TYPE = 'application/x-sonora-row';
 
+function renameLocalTrack(app, item) {
+  const input = h('input', {
+    type: 'text',
+    value: item.title ?? '',
+    maxlength: 120,
+    required: true,
+    autocomplete: 'off',
+    'aria-label': 'New song title',
+  });
+  const dialog = h('dialog', { class: 'rename-dialog' },
+    h('form', {
+      class: 'rename-form',
+      onsubmit: (event) => {
+        event.preventDefault();
+        const title = input.value.trim();
+        if (!title) {
+          input.setCustomValidity('Enter a song title.');
+          input.reportValidity();
+          return;
+        }
+        dialog.close();
+        app.renameTrack(item.id, title);
+      },
+    },
+    h('h2', {}, 'Rename song'),
+    h('p', {}, 'Change the title shown in SONORA. The original MP3 file stays unchanged.'),
+    input,
+    h('div', { class: 'actions' },
+      h('button', { type: 'button', class: 'button', onclick: () => dialog.close() }, 'Cancel'),
+      h('button', { type: 'submit', class: 'button primary' }, 'Save name'))));
+  input.addEventListener('input', () => input.setCustomValidity(''));
+  dialog.addEventListener('close', () => dialog.remove(), { once: true });
+  document.body.append(dialog);
+  dialog.showModal();
+  input.focus();
+  input.select();
+}
+
 // Mouse users can drag rows; the menu offers the same moves for keyboard and touch.
 function makeSortable(app, row, listId, index) {
   const ours = (e) => e.dataTransfer.types.includes(ROW_TYPE);
@@ -52,6 +90,12 @@ function rowMenu(app, button, item, { playlistId, orderId, index, count }) {
     { label: 'Add to queue', run: () => { controller.enqueue([item]); toast('Added to queue'); } },
     ...addToPlaylistEntries(app, [item]),
   ];
+  if (item.source === 'local') {
+    entries.push({ heading: 'Song' }, {
+      label: 'Rename',
+      run: () => renameLocalTrack(app, item),
+    });
+  }
   if (orderId && count > 1) {
     entries.push({ heading: 'Order' });
     if (index > 0) entries.push({ label: 'Move up', run: () => library.move(orderId, index, index - 1) });

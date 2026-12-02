@@ -172,6 +172,7 @@ export class PlayerUI {
     const playing = currentIsLocal && this.app.controller.isPlaying && this.needleOnRecord;
     this.recordDisc?.classList.toggle('is-spinning', playing);
     $('#turntable')?.classList.toggle('is-playing', playing);
+    $('#screen .local')?.classList.toggle('is-playing', playing);
     if (this.needleStatus) {
       this.needleStatus.textContent = playing
         ? 'NOW PLAYING'

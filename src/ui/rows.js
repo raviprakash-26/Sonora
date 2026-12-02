@@ -50,7 +50,7 @@ function renameLocalTrack(app, item) {
       },
     },
     h('h2', {}, 'Rename song'),
-    h('p', {}, 'Change the title shown in SONORA. The original MP3 file stays unchanged.'),
+    h('p', {}, 'Change the title shown in Sonora. The original MP3 file stays unchanged.'),
     input,
     h('div', { class: 'actions' },
       h('button', { type: 'button', class: 'button', onclick: () => dialog.close() }, 'Cancel'),
@@ -108,7 +108,7 @@ function rowMenu(app, button, item, { playlistId, orderId, index, count }) {
       label: 'Delete from library',
       danger: true,
       run: () => openMenu(button, [
-        { heading: 'Delete this copy from SONORA? Your original file is not touched.' },
+        { heading: 'Delete this copy from Sonora? Your original file is not touched.' },
         { label: 'Delete', danger: true, run: () => app.deleteTrack(item.id) },
         { label: 'Keep it', run: () => {} },
       ]),

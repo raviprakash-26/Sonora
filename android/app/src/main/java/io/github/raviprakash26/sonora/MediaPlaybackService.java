@@ -104,7 +104,7 @@ public final class MediaPlaybackService extends Service {
         notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         createNotificationChannel();
 
-        platformSession = new MediaSession(this, "SONORA");
+        platformSession = new MediaSession(this, "Sonora");
         platformSession.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS
                 | MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS);
         platformSession.setCallback(new MediaSession.Callback() {
@@ -227,7 +227,7 @@ public final class MediaPlaybackService extends Service {
         if (pendingStop != null && !playing) return;
 
         String title = metadata == null || metadata.title == null || metadata.title.isEmpty()
-                ? "SONORA" : metadata.title;
+                ? "Sonora" : metadata.title;
         String artist = metadata == null || metadata.artist == null ? "Local music" : metadata.artist;
         String album = metadata == null || metadata.album == null ? "" : metadata.album;
 
@@ -318,8 +318,8 @@ public final class MediaPlaybackService extends Service {
     private void createNotificationChannel() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         NotificationChannel channel = new NotificationChannel(CHANNEL_ID,
-                "SONORA playback", NotificationManager.IMPORTANCE_LOW);
-        channel.setDescription("Playback controls for music in SONORA");
+                "Sonora playback", NotificationManager.IMPORTANCE_LOW);
+        channel.setDescription("Playback controls for music in Sonora");
         channel.setShowBadge(false);
         notificationManager.createNotificationChannel(channel);
     }

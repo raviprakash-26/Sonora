@@ -68,7 +68,7 @@ export function playlistsView(app) {
       h('button', { type: 'submit', class: 'button primary' }, 'Create playlist'))),
     h('section', { class: 'panel playlist-import' },
       h('h2', {}, 'Import from YouTube'),
-      h('p', {}, 'Paste a YouTube or YouTube Music playlist link to save all its playable videos into SONORA. Public playlists import directly; for a private playlist, connect your Google account in Settings first.'),
+      h('p', {}, 'Paste a YouTube or YouTube Music playlist link to save all its playable videos into Sonora. Public playlists import directly; for a private playlist, connect your Google account in Settings first.'),
       h('form', { class: 'inline-form playlist-import-form', onsubmit: (e) => {
         e.preventDefault();
         app.importYouTubePlaylist(new FormData(e.target).get('playlist'));

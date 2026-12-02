@@ -6,6 +6,7 @@ import { cleanGains, headroom, presetName } from '../src/core/equalizer.js';
 import { moveItem } from '../src/core/format.js';
 import { Controller } from '../src/players/controller.js';
 import { Queue } from '../src/core/queue.js';
+import { updateLocalItems } from '../src/core/library.js';
 
 test('reads time-stamped and plain lyrics', () => {
   const timed = parseLyrics('[ar:Someone]\r\n[00:12.50]second\r\n[00:02.00][00:20.00]chorus');
@@ -135,4 +136,20 @@ test('sleep at the end of a track lines up the next one without playing', async 
   await controller.next({ auto: true });
   assert.deepEqual(calls.at(-1), ['load', 'b', false]);
   assert.equal(controller.sleep, null);
+});
+
+test('renaming a local track updates its copies but leaves YouTube entries alone', () => {
+  const items = [
+    { source: 'local', id: 'song-1', title: 'Old title' },
+    { source: 'youtube', id: 'song-1', title: 'YouTube title' },
+    { source: 'local', id: 'song-2', title: 'Other song' },
+    { source: 'local', id: 'song-1', title: 'Old title in playlist' },
+  ];
+
+  assert.equal(updateLocalItems(items, 'song-1', 'New title'), 2);
+  assert.equal(items[0].title, 'New title');
+  assert.equal(items[1].title, 'YouTube title');
+  assert.equal(items[2].title, 'Other song');
+  assert.equal(items[3].title, 'New title');
+  assert.equal(updateLocalItems(items, 'missing', 'Nothing'), 0);
 });

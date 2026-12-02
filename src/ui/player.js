@@ -32,6 +32,30 @@ export class PlayerUI {
       theatre: iconButton('expand', 'Large player', () => this.toggleTheatre(), 'theatre-button'),
     };
     $('#controls').append(this.buttons.shuffle, this.buttons.prev, this.buttons.play, this.buttons.next, this.buttons.repeat);
+
+    // Dedicated physical controls for the vinyl deck. They drive the same mixed queue as
+    // the compact transport bar, so local playback and YouTube behaviour stay unified.
+    this.turntableButtons = {
+      previous: iconButton('prev', 'Previous track', () => controller.previous(), 'turntable-control'),
+      play: iconButton('play', 'Play', () => this.toggleTurntable(), 'turntable-control turntable-play-button'),
+      next: iconButton('next', 'Next track', () => controller.next(), 'turntable-control'),
+    };
+    $('#turntable-controls').append(
+      this.turntableButtons.previous,
+      this.turntableButtons.play,
+      this.turntableButtons.next,
+    );
+    this.turntableSvg = $('#turntable-svg');
+    this.tonearm = $('#tonearm-group');
+    this.recordDisc = $('#record-disc');
+    this.needleStatus = $('#needle-status');
+    this.needleHint = $('#needle-hint');
+    this.needleAngle = 80;
+    this.needleDragging = false;
+    this.needleOnRecord = false;
+    this.bindTurntable();
+    this.setNeedleAngle(this.needleAngle);
+    this.updateTurntable();
     this.volume = h('input', { type: 'range', min: 0, max: 100, 'aria-label': 'Volume', oninput: (e) => controller.setVolume(Number(e.target.value)) });
     $('#extras').append(this.buttons.mute, this.volume, this.buttons.sleep, this.buttons.lyrics, this.buttons.theatre);
     this.buttons.sleep.setAttribute('aria-pressed', 'false');
@@ -59,6 +83,112 @@ export class PlayerUI {
   toggleTheatre() {
     const on = $('#app').classList.toggle('theatre');
     setButton(this.buttons.theatre, on ? 'shrink' : 'expand', on ? 'Normal player' : 'Large player');
+  }
+
+  bindTurntable() {
+    const svg = this.turntableSvg;
+    if (!svg) return;
+    const angleAt = (event) => {
+      const bounds = svg.getBoundingClientRect();
+      const x = ((event.clientX - bounds.left) / bounds.width) * 600;
+      const y = ((event.clientY - bounds.top) / bounds.height) * 600;
+      const angle = Math.atan2(y - 115, x - 510) * 180 / Math.PI;
+      return Math.max(78, Math.min(131, angle));
+    };
+    const move = (event) => {
+      if (!this.needleDragging) return;
+      event.preventDefault();
+      this.setNeedleAngle(angleAt(event));
+      this.applyNeedleContact();
+    };
+    const finish = (event) => {
+      if (!this.needleDragging) return;
+      if (event) {
+        this.setNeedleAngle(angleAt(event));
+        this.applyNeedleContact();
+      }
+      this.needleDragging = false;
+      this.updateTurntable();
+    };
+
+    svg.addEventListener('pointerdown', (event) => {
+      if (!event.target.closest?.('[data-tonearm-grip]')) return;
+      if (this.app.controller.current?.source !== 'local') return;
+      event.preventDefault();
+      this.needleDragging = true;
+      svg.setPointerCapture?.(event.pointerId);
+      this.setNeedleAngle(angleAt(event));
+      this.applyNeedleContact();
+    });
+    svg.addEventListener('pointermove', move);
+    svg.addEventListener('pointerup', finish);
+    svg.addEventListener('pointercancel', () => finish());
+    this.tonearm?.addEventListener('keydown', (event) => {
+      const changes = { ArrowLeft: -2, ArrowDown: -2, ArrowRight: 2, ArrowUp: 2 };
+      if (!(event.key in changes)) return;
+      event.preventDefault();
+      this.setNeedleAngle(this.needleAngle + changes[event.key]);
+      this.applyNeedleContact();
+    });
+  }
+
+  setNeedleAngle(angle) {
+    this.needleAngle = Math.max(78, Math.min(131, Number(angle) || 80));
+    const delta = this.needleAngle - 106;
+    this.tonearm?.setAttribute('transform', `rotate(${delta.toFixed(2)} 510 115)`);
+    this.tonearm?.setAttribute('aria-valuenow', String(Math.round(this.needleAngle)));
+
+    // The cartridge tip follows the tonearm around its fixed pivot. The groove area
+    // is the annulus of the vinyl, excluding the centre label and the outer platter.
+    const radians = delta * Math.PI / 180;
+    const tipX = 510 + (-100 * Math.cos(radians)) - (340 * Math.sin(radians));
+    const tipY = 115 + (-100 * Math.sin(radians)) + (340 * Math.cos(radians));
+    const radius = Math.hypot(tipX - 258, tipY - 298);
+    this.needleOnRecord = radius >= 94 && radius <= 222;
+    $('#turntable')?.classList.toggle('needle-down', this.needleOnRecord);
+    $('#turntable')?.classList.toggle('needle-lifted', !this.needleOnRecord);
+    return this.needleOnRecord;
+  }
+
+  applyNeedleContact() {
+    const { controller } = this.app;
+    if (controller.current?.source !== 'local') return;
+    if (this.needleOnRecord && !controller.isPlaying) controller.play();
+    else if (!this.needleOnRecord && controller.isPlaying) controller.pause();
+    this.updateTurntable();
+  }
+
+  toggleTurntable() {
+    const { controller } = this.app;
+    if (controller.current?.source !== 'local') return;
+    if (controller.isPlaying) {
+      this.setNeedleAngle(80);
+      controller.pause();
+    } else {
+      this.setNeedleAngle(108);
+      controller.play();
+    }
+    this.updateTurntable();
+  }
+
+  updateTurntable() {
+    const currentIsLocal = this.app.controller.current?.source === 'local';
+    const playing = currentIsLocal && this.app.controller.isPlaying && this.needleOnRecord;
+    this.recordDisc?.classList.toggle('is-spinning', playing);
+    $('#turntable')?.classList.toggle('is-playing', playing);
+    if (this.needleStatus) {
+      this.needleStatus.textContent = playing
+        ? 'NOW PLAYING'
+        : this.needleOnRecord ? 'STYLUS IN GROOVE' : 'STYLUS LIFTED';
+    }
+    if (this.needleHint) {
+      this.needleHint.textContent = playing
+        ? 'Lift the stylus off the vinyl to pause'
+        : this.needleOnRecord ? 'Press play to start this track' : 'Drag the stylus onto the record to play';
+    }
+    if (this.turntableButtons?.play) {
+      setButton(this.turntableButtons.play, playing ? 'pause' : 'play', playing ? 'Pause' : 'Play');
+    }
   }
 
   sleepMenu() {
@@ -95,13 +225,16 @@ export class PlayerUI {
     const item = controller.current;
     const screen = $('#screen');
     const video = this.borrowing || (item?.source === 'youtube' && controller.loaded);
-    screen.dataset.mode = video ? 'video' : item ? 'art' : 'empty';
+    screen.dataset.mode = video ? 'video' : item?.source === 'local' ? 'art' : 'empty';
+    screen.dataset.source = item?.source ?? 'none';
     $('#app').dataset.mode = screen.dataset.mode;
 
-    $('#art').replaceChildren(...(item && !video ? [artwork.cover(item, 'cover large')] : []));
+    $('#art').replaceChildren(...(item?.source === 'local' ? [artwork.cover(item, 'cover large')] : []));
     if (item?.source === 'youtube' && !video) {
       $('#art').append(iconButton('play', `Play ${item.title}`, () => controller.play(), 'big-play'));
     }
+    if (item?.source === 'local') this.setNeedleAngle(controller.isPlaying ? 108 : 80);
+    this.updateTurntable();
 
     $('#now-title').textContent = item?.title ?? 'Nothing playing';
     $('#now-artist').textContent = item?.artist ?? 'Pick a song, drop in MP3 files, or paste a YouTube link.';
@@ -162,6 +295,10 @@ export class PlayerUI {
     setButton(this.buttons.play, playing ? 'pause' : 'play', playing ? 'Pause' : 'Play');
     this.buttons.play.classList.toggle('buffering', controller.state === 'buffering');
     $('#app').classList.toggle('playing', playing);
+    if (!this.needleDragging && controller.current?.source === 'local') {
+      this.setNeedleAngle(playing ? 108 : 80);
+    }
+    this.updateTurntable();
     this.updateMediaPosition(true);
     this.queue(false);
     this.tick();
@@ -173,6 +310,7 @@ export class PlayerUI {
     const { queue } = controller;
     const empty = !queue.current;
     ['prev', 'play', 'next'].forEach((name) => { this.buttons[name].disabled = empty; });
+    Object.values(this.turntableButtons).forEach((button) => { button.disabled = empty; });
     this.seek.disabled = empty || !controller.loaded;
     this.buttons.shuffle.setAttribute('aria-pressed', queue.shuffle);
     this.buttons.repeat.setAttribute('aria-pressed', queue.repeat !== 'off');

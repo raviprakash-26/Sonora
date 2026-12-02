@@ -337,7 +337,19 @@ jobs:
           if (!manifest.content_scripts?.some(script => script.matches?.includes(expectedMatch))) {
             throw new Error('Native media-controls extension must match ' + expectedMatch);
           }
-          console.log('Verified SONORA Android start URL and media-control extension origin: ' + expected);
+          const html = fs.readFileSync('index.html', 'utf8');
+          const player = fs.readFileSync('src/ui/player.js', 'utf8');
+          const styles = fs.readFileSync('styles/app.css', 'utf8');
+          for (const required of ['id="turntable"', 'id="record-disc"', 'id="tonearm-group"', 'id="turntable-controls"']) {
+            if (!html.includes(required)) throw new Error('Turntable UI element missing: ' + required);
+          }
+          for (const required of ['bindTurntable()', 'setPointerCapture', 'applyNeedleContact()', 'stylusOnRecord']) {
+            if (!player.includes(required)) throw new Error('Turntable interaction missing: ' + required);
+          }
+          for (const required of ['.record-disc.is-spinning', '.tonearm-touch', '#turntable-controls']) {
+            if (!styles.includes(required)) throw new Error('Turntable styling missing: ' + required);
+          }
+          console.log('Verified SONORA Android start URL, turntable UI, draggable stylus, and playback controls.');
           NODE
       - name: Install Android 17 preview SDK
         run: |

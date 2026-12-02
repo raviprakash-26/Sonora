@@ -46,8 +46,64 @@
     <aside class="stage glass" aria-label="Now playing">
       <div id="screen" class="screen" data-mode="empty">
         <div id="youtube" class="youtube"></div>
-        <div class="local">
-          <div id="art"></div>
+        <div class="local" aria-label="SONORA retro turntable">
+          <div class="turntable-deck" id="turntable">
+            <div class="deck-brand"><strong>SONORA</strong><span>STEREO · VINYL SERIES</span></div>
+            <div class="platter-bay">
+              <div class="platter-rim">
+                <div class="record-disc" id="record-disc">
+                  <span class="record-highlight" aria-hidden="true"></span>
+                  <div id="art" class="record-label"></div>
+                  <span class="record-spindle" aria-hidden="true"></span>
+                </div>
+              </div>
+            </div>
+            <div class="deck-speed"><span class="speed-light"></span><span>33⅓ RPM</span></div>
+            <div class="deck-switch" aria-hidden="true"><span></span></div>
+            <svg id="turntable-svg" class="tonearm-layer" viewBox="0 0 600 600" role="img" aria-label="Drag the stylus onto the vinyl to play, or lift it off to pause">
+              <defs>
+                <linearGradient id="tonearm-metal" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stop-color="#343a40"/>
+                  <stop offset=".22" stop-color="#f8faf8"/>
+                  <stop offset=".48" stop-color="#858d92"/>
+                  <stop offset=".7" stop-color="#eef0ed"/>
+                  <stop offset="1" stop-color="#42494e"/>
+                </linearGradient>
+                <linearGradient id="tonearm-head" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#f5f6f2"/>
+                  <stop offset=".45" stop-color="#737c82"/>
+                  <stop offset="1" stop-color="#22282d"/>
+                </linearGradient>
+                <radialGradient id="pivot-metal" cx=".32" cy=".26">
+                  <stop offset="0" stop-color="#ffffff"/>
+                  <stop offset=".32" stop-color="#aeb6ba"/>
+                  <stop offset=".68" stop-color="#434b52"/>
+                  <stop offset="1" stop-color="#171c20"/>
+                </radialGradient>
+              </defs>
+              <g id="tonearm-group" transform="rotate(-26 510 115)" role="slider" tabindex="0" aria-label="Stylus position" aria-valuemin="78" aria-valuemax="131" aria-valuenow="80">
+                <path d="M510 115 C503 145 476 178 451 224 L410 455" class="tonearm-shadow" data-tonearm-grip/>
+                <path d="M510 115 C503 145 476 178 451 224 L410 455" class="tonearm-shaft" data-tonearm-grip/>
+                <path d="M507 119 C498 151 472 185 448 228 L408 450" class="tonearm-glint"/>
+                <g class="cartridge-head" transform="translate(410 454) rotate(11)">
+                  <rect x="-22" y="-15" width="48" height="29" rx="7"/>
+                  <rect x="-11" y="-10" width="25" height="19" rx="3"/>
+                  <path d="M1 12 5 29" />
+                  <path d="M5 27 8 35" class="stylus-tip"/>
+                </g>
+                <circle cx="410" cy="455" r="38" class="tonearm-touch" data-tonearm-grip/>
+              </g>
+              <circle cx="510" cy="115" r="42" class="tonearm-pivot"/>
+              <circle cx="510" cy="115" r="24" class="tonearm-pivot-inner"/>
+              <circle cx="510" cy="115" r="8" class="tonearm-pivot-cap"/>
+            </svg>
+            <div class="deck-led" aria-hidden="true"></div>
+          </div>
+          <div class="needle-caption">
+            <span id="needle-status">STYLUS LIFTED</span>
+            <span id="needle-hint">Drag the stylus onto the record to play</span>
+          </div>
+          <div id="turntable-controls" aria-label="Turntable playback controls"></div>
           <canvas id="spectrum" aria-hidden="true"></canvas>
         </div>
         <div class="idle" aria-hidden="true"><span></span></div>

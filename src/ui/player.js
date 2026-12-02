@@ -294,8 +294,8 @@ export class PlayerUI {
     if (!this.needleDragging && controller.current?.source === 'local') {
       // Hardware/media-session play should lower a lifted stylus; pausing lifts it.
       // When the person manually drags the needle within the groove, keep that position.
-      if (playing && !this.needleOnRecord) this.setNeedleAngle(108);
-      else if (!playing) this.setNeedleAngle(80);
+      if (playing && !this.needleOnRecord) this.setNeedleAngle(ACTIVE_NEEDLE_ANGLE);
+      else if (!playing) this.setNeedleAngle(PARKED_NEEDLE_ANGLE);
     }
     this.updateTurntable();
     this.updateMediaPosition(true);

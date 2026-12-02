@@ -23,5 +23,9 @@ export const cleanGains = (gains) => BANDS.map((_, i) => {
 export const presetName = (gains) => Object.keys(PRESETS)
   .find((name) => PRESETS[name].every((v, i) => v === gains[i])) ?? 'Custom';
 
-// Turn the whole signal down by the largest boost, so boosted bands do not distort.
-export const headroom = (gains) => 10 ** (-Math.max(0, ...gains) / 20);
+// Equaliser boosts stack across bands. Attenuate by the sum of positive gains,
+// not merely the largest band, to leave enough headroom and avoid clipping.
+export const headroom = (gains) => {
+  const totalBoost = cleanGains(gains).reduce((sum, gain) => sum + Math.max(0, gain), 0);
+  return 10 ** (-totalBoost / 20);
+};

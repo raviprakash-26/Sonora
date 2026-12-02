@@ -1,5 +1,5 @@
 // Geometry and interaction thresholds for SONORA's draggable vinyl tonearm.
-export const PARKED_NEEDLE_ANGLE = 80;
+export const PARKED_NEEDLE_ANGLE = 90;
 export const ACTIVE_NEEDLE_ANGLE = 109;
 
 export function stylusOnRecord(angle) {

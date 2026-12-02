@@ -340,7 +340,7 @@ jobs:
           const html = fs.readFileSync('index.html', 'utf8');
           const player = fs.readFileSync('src/ui/player.js', 'utf8');
           const styles = fs.readFileSync('styles/app.css', 'utf8');
-          for (const required of ['id="turntable"', 'id="record-disc"', 'id="tonearm-group"', 'id="turntable-controls"']) {
+          for (const required of ['id="turntable"', 'id="record-disc"', 'id="tonearm-group"', 'id="turntable-controls"', 'class="turntable-control-row"', 'class="turntable-level turntable-level-left"', 'class="turntable-level turntable-level-right"']) {
             if (!html.includes(required)) throw new Error('Turntable UI element missing: ' + required);
           }
           for (const required of ['bindTurntable()', 'setPointerCapture', 'applyNeedleContact()', 'stylusOnRecord']) {

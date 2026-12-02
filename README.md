@@ -1,10 +1,10 @@
-# SONORA
+# Sonora
 
 An open-source player for your own music files, YouTube and YouTube Music. Everything plays inside the app, with glass panels and a glow that takes its colour from the cover art.
 
 No accounts of its own, no tracking, no build step and no runtime dependencies. It runs without a server; an optional small relay lets every visitor search without an API key.
 
-![SONORA playing a local file in the Dusk theme](docs/preview.png)
+![Sonora playing a local file in the Dusk theme](docs/preview.png)
 
 ## What it does
 
@@ -12,7 +12,7 @@ No accounts of its own, no tracking, no build step and no runtime dependencies. 
 - **Vinyl deck:** local tracks open on a retro turntable. Drag the tonearm onto the record to start playback, lift it off to pause, or use the previous, play/pause and next controls below the deck.
 - **YouTube and YouTube Music:** paste a song, video or playlist link. Search with the site’s relay or your own API key. Connect a Google account to import your playlists and liked music.
 - **One queue:** mix files and videos, shuffle, repeat, play next, save playlists, mark favourites.
-- **YouTube playlist import:** open **Playlists**, paste a YouTube or YouTube Music playlist URL or ID, and import up to 500 playable videos in order. Reimporting the same playlist updates its saved SONORA copy. Private playlists require connecting your Google account in Settings.
+- **YouTube playlist import:** open **Playlists**, paste a YouTube or YouTube Music playlist URL or ID, and import up to 500 playable videos in order. Reimporting the same playlist updates its saved Sonora copy. Private playlists require connecting your Google account in Settings.
 - **Lyrics:** shows lyrics saved in a file's tags, and follows along when they are time-stamped (LRC).
 - **Equaliser** for your own files, with presets. **Sleep timer** for everything.
 - On Android, local music exposes track artwork, playback state, play/pause, previous/next and seek controls to the lock screen and notification media controls through the Media Session API.
@@ -38,11 +38,11 @@ Pasting links works straight away. The rest needs your own free Google Cloud pro
 
 ### Search for everyone (Vercel relay)
 
-The public SONORA app uses a server-side relay so visitors do not have to enter their own YouTube API key. The repository includes the handler in `api/[route].js`, and the connected Vercel project runs it at `https://sonora-youtube-relay.vercel.app/api`.
+The public Sonora app uses a server-side relay so visitors do not have to enter their own YouTube API key. The repository includes the handler in `api/[route].js`, and the connected Vercel project runs it at `https://sonora-youtube-relay.vercel.app/api`.
 
 - The YouTube API key is stored as a **Sensitive** environment variable named `YOUTUBE_API_KEY` in Vercel. It is not included in the website source, Android APK, or Git history.
-- The relay allows requests from the published GitHub Pages app and the Vercel-hosted app, permits only the read-only YouTube API routes needed by SONORA, caches successful responses, and rate-limits search requests per visitor.
-- The default YouTube Data API quota is shared by all SONORA users. Monitor usage and keep the key restricted to **YouTube Data API v3** in Google Cloud.
+- The relay allows requests from the published GitHub Pages app and the Vercel-hosted app, permits only the read-only YouTube API routes needed by Sonora, caches successful responses, and rate-limits search requests per visitor.
+- The default YouTube Data API quota is shared by all Sonora users. Monitor usage and keep the key restricted to **YouTube Data API v3** in Google Cloud.
 - To replace the key, update the Vercel project's `YOUTUBE_API_KEY` sensitive environment variable and redeploy. Never paste keys into source files, issues, or public chat.
 
 For a separate self-hosted copy, set its own `YOUTUBE_API_KEY` and `ALLOWED_ORIGINS` environment variables on its serverless host. The optional Cloudflare Worker in `relay/worker.js` remains available for operators who prefer Cloudflare.
@@ -69,7 +69,7 @@ The default quota allows 100 searches a day, with a separate allowance of 10,000
 
 Access is read-only (`youtube.readonly`). The token is kept in memory and forgotten when you close the tab. Offering sign-in to the public requires Google to verify your app.
 
-YouTube Music has no official public API of its own. SONORA reaches it through YouTube: its links open here, its tracks are found by the "Music only" search, and playlists on your account are imported through the YouTube Data API. YouTube Music's own library, recommendations and uploads are not available.
+YouTube Music has no official public API of its own. Sonora reaches it through YouTube: its links open here, its tracks are found by the "Music only" search, and playlists on your account are imported through the YouTube Data API. YouTube Music's own library, recommendations and uploads are not available.
 
 ## What YouTube playback will not do
 
@@ -80,22 +80,22 @@ These follow the [YouTube API developer policies](https://developers.google.com/
 | Audio-only YouTube playback, or covering the video | The player must stay visible and unobstructed, at least 200 × 200 |
 | Background playback of YouTube | Videos pause when the tab is hidden and resume when you return |
 | Downloading, MP3 conversion, offline YouTube | Not allowed |
-| Removing ads or YouTube's logo and links | The embedded YouTube player is used unmodified. SONORA's bundled network filter does not guarantee removal of ads rendered inside that player. Clicking YouTube's own logo or title inside it can open youtube.com |
+| Removing ads or YouTube's logo and links | The embedded YouTube player is used unmodified. Sonora's bundled network filter does not guarantee removal of ads rendered inside that player. Clicking YouTube's own logo or title inside it can open youtube.com |
 
-Some owners block embedding. SONORA says so and skips to the next track.
+Some owners block embedding. Sonora says so and skips to the next track.
 
 Your own audio files have none of these limits. The equaliser and lyrics apply to your files only.
 
 ## Android app
 
-SONORA is distributed as **separate ABI-specific APKs** so Android phones do not download GeckoView's native libraries for other CPU architectures. Download the file matching your device from the [releases page](https://github.com/raviprakash-26/afterglow/releases):
+Sonora is distributed as **separate ABI-specific APKs** so Android phones do not download GeckoView's native libraries for other CPU architectures. Download the file matching your device from the [releases page](https://github.com/raviprakash-26/afterglow/releases):
 
-- **SONORA-arm64-v8a** — recommended for most modern Android phones.
-- **SONORA-armeabi-v7a** — for older 32-bit ARM phones.
-- **SONORA-x86_64** — for Android emulators and compatible Intel devices.
-- **SONORA.aab** — Android App Bundle for Google Play; Play generates device-specific APKs from it.
+- **Sonora-arm64-v8a** — recommended for most modern Android phones.
+- **Sonora-armeabi-v7a** — for older 32-bit ARM phones.
+- **Sonora-x86_64** — for Android emulators and compatible Intel devices.
+- **Sonora.aab** — Android App Bundle for Google Play; Play generates device-specific APKs from it.
 
-It needs Android 8.0 or newer (API 26). GeckoView and the AdGuard extension are packaged in SONORA; no separate browser or ad-blocker app is required. The native Android media-session bridge provides lock-screen and notification controls.
+It needs Android 8.0 or newer (API 26). GeckoView and the AdGuard extension are packaged in Sonora; no separate browser or ad-blocker app is required. The native Android media-session bridge provides lock-screen and notification controls.
 
 - **Signing:** add the repository secret `ANDROID_SIGNING_KEY` holding `password:base64-of-a-PKCS12-keystore` (key alias `sonora`). Without it, CI publishes test-signed APKs.
 - **Bundled AdGuard:** the Android workflow builds the pinned AdGuard Firefox Mobile source, skips only its optional first-run browser-tab onboarding page (default filter installation remains enabled), and uses GeckoView native messaging to confirm the filtering engine starts with active rules. The emulator test now checks the engine's nonzero rule count, not just extension installation.
@@ -134,4 +134,4 @@ tests/                unit tests (npm test)
 
 Code: [GPL-3.0](LICENSE). The Android package includes AdGuard Browser Extension (GPL-3.0) and GeckoView (MPL-2.0); see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Font assets retain their SIL Open Font License notices in `assets/fonts/`.
 
-SONORA is an independent project and is not affiliated with or endorsed by YouTube or Google.
+Sonora is an independent project and is not affiliated with or endorsed by YouTube or Google.

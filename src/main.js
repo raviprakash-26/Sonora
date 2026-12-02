@@ -62,6 +62,9 @@ const app = {
   sort: 'added',
   search: emptySearch(),
   account: {},
+  playlistImportBusy: false,
+  playlistImportUrl: '',
+  playlistImportError: '',
 
   go(view, params = {}) {
     closeMenu();
@@ -147,6 +150,39 @@ const app = {
       toast(`Imported ${plural(result.items.length, 'video')} into ${result.name}`);
     } catch (error) {
       toast(error.message);
+    }
+  },
+
+  async importYouTubePlaylist(input = app.playlistImportUrl) {
+    if (app.playlistImportBusy) return;
+    const value = String(input ?? '').trim();
+    const parsed = parseYouTubeUrl(value);
+    const listId = parsed?.listId ?? (/^[A-Za-z0-9_-]{2,64}$/.test(value) ? value : null);
+    if (!listId) {
+      app.playlistImportError = 'Paste a valid YouTube or YouTube Music playlist link, or a playlist ID.';
+      if (app.view === 'playlists' && !app.params.id) render();
+      return;
+    }
+
+    app.playlistImportBusy = true;
+    app.playlistImportUrl = value;
+    app.playlistImportError = '';
+    if (app.view === 'playlists' && !app.params.id) render();
+    try {
+      const result = await api.playlist(listId);
+      if (!result.items.length) {
+        throw new Error('This playlist has no playable videos to import.');
+      }
+      const saved = app.savePlaylist(result.name, result.items, listId);
+      app.playlistImportUrl = '';
+      toast(`Imported ${plural(result.items.length, 'video')} into ${result.name}`);
+      app.go('playlists', { id: saved.id });
+    } catch (error) {
+      app.playlistImportError = error.message || 'Could not import this YouTube playlist.';
+      toast(app.playlistImportError);
+    } finally {
+      app.playlistImportBusy = false;
+      if (app.view === 'playlists' && !app.params.id) render();
     }
   },
 

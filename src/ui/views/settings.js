@@ -127,7 +127,7 @@ export function settingsView(app) {
       h('h2', {}, 'Privacy and YouTube'),
       h('p', {}, CONFIG.searchRelay
         ? 'Your files and playlists stay in this browser. YouTube searches and link details go through this site’s search relay. '
-        : 'Your files, playlists and keys stay in this browser. SONORA has no server of its own. ',
+        : 'Your files, playlists and keys stay in this browser. Sonora has no server of its own. ',
       'There is no tracking. Videos play in YouTube’s own player, which may show ads. Background playback can be enabled above; YouTube or Android may still restrict it.'),
       h('p', {}, 'Using YouTube features means you agree to the ', external('https://www.youtube.com/t/terms', 'YouTube Terms of Service'),
         '. See the ', external('https://policies.google.com/privacy', 'Google Privacy Policy'),

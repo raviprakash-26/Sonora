@@ -124,7 +124,8 @@ public final class MainActivity extends Activity {
             // Force the bundled OpenSL ES backend for this music-player runtime.
             File geckoConfig = new File(getFilesDir(), "geckoview-config.yaml");
             try (FileOutputStream output = new FileOutputStream(geckoConfig, false)) {
-                String yaml = "prefs:\\n  media.cubeb.backend: \"opensl\"\\n";
+                String yaml = "prefs:" + System.lineSeparator()
+                        + "  media.cubeb.backend: \"opensl\"" + System.lineSeparator();
                 output.write(yaml.getBytes(StandardCharsets.UTF_8));
                 Log.i(TAG, "SONORA_AUDIO_BACKEND_CONFIGURED: opensl");
             } catch (Exception error) {

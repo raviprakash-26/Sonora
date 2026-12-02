@@ -126,7 +126,8 @@ public final class MainActivity extends Activity {
             File geckoConfig = new File(getFilesDir(), "geckoview-config.yaml");
             try (FileOutputStream output = new FileOutputStream(geckoConfig, false)) {
                 String yaml = "prefs:" + System.lineSeparator()
-                        + "  media.cubeb.backend: \"opensl\"" + System.lineSeparator();
+                        + "  media.cubeb.backend: \"opensl\"" + System.lineSeparator()
+                        + "  media.cubeb_latency_playback_ms: 50" + System.lineSeparator();
                 output.write(yaml.getBytes(StandardCharsets.UTF_8));
                 Log.i(TAG, "SONORA_AUDIO_BACKEND_CONFIGURED: opensl");
             } catch (Exception error) {

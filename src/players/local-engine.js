@@ -76,8 +76,11 @@ export class LocalEngine {
 
   async play() {
     this.setUpAnalyser();
-    this.context?.resume().catch(() => {});
     try {
+      // Web Audio can remain suspended after app resume/background transitions.
+      // Resume it before starting the element so its first audio frames are not
+      // sent into a suspended processing graph.
+      if (this.context?.state === 'suspended') await this.context.resume();
       await this.audio.play();
     } catch (error) {
       if (error.name === 'NotAllowedError') this.events.blocked(this);

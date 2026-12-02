@@ -9,6 +9,7 @@ No accounts of its own, no tracking, no build step and no runtime dependencies. 
 ## What it does
 
 - **Your files:** add MP3s (also M4A, FLAC, OGG, WAV where the browser supports them) by picking files, picking a folder or dropping them on the window. Reads titles, artists, albums and cover art from ID3 tags. Waveform seek bar and a spectrum display.
+- **Vinyl deck:** local tracks open on a retro turntable. Drag the tonearm onto the record to start playback, lift it off to pause, or use the previous, play/pause and next controls below the deck.
 - **YouTube and YouTube Music:** paste a song, video or playlist link. Search with the site’s relay or your own API key. Connect a Google account to import your playlists and liked music.
 - **One queue:** mix files and videos, shuffle, repeat, play next, save playlists, mark favourites.
 - **Lyrics:** shows lyrics saved in a file's tags, and follows along when they are time-stamped (LRC).

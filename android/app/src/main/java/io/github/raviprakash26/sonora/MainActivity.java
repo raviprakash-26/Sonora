@@ -23,7 +23,6 @@ import android.widget.Toast;
 
 import org.mozilla.geckoview.GeckoResult;
 import org.mozilla.geckoview.GeckoRuntime;
-import org.mozilla.geckoview.GeckoRuntimeSettings;
 import org.mozilla.geckoview.GeckoSession;
 import org.mozilla.geckoview.GeckoSessionSettings;
 import org.mozilla.geckoview.GeckoView;
@@ -35,7 +34,6 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.UUID;
-import java.nio.charset.StandardCharsets;
 
 /**
  * Native SONORA shell. It hosts the existing web player in GeckoView and
@@ -120,28 +118,7 @@ public final class MainActivity extends Activity {
 
     private synchronized void initializeGecko() {
         if (runtime == null) {
-            // GeckoView's recent AAudio low-latency path can underrun on some
-            // Android devices and produce crackling, especially for Web Audio EQ.
-            // Force the bundled OpenSL ES backend for this music-player runtime.
-            File geckoConfig = new File(getFilesDir(), "geckoview-config.yaml");
-            try (FileOutputStream output = new FileOutputStream(geckoConfig, false)) {
-                String yaml = "prefs:" + System.lineSeparator()
-                        + "  media.cubeb.backend: \"opensl\"" + System.lineSeparator()
-                        + "  media.cubeb_latency_playback_ms: 50" + System.lineSeparator();
-                output.write(yaml.getBytes(StandardCharsets.UTF_8));
-                Log.i(TAG, "SONORA_AUDIO_BACKEND_CONFIGURED: opensl");
-            } catch (Exception error) {
-                Log.e(TAG, "Could not write GeckoView audio configuration; using default backend", error);
-            }
-
-            GeckoRuntimeSettings.Builder runtimeSettings = new GeckoRuntimeSettings.Builder();
-            if (geckoConfig.isFile() && geckoConfig.length() > 0) {
-                runtimeSettings.configFilePath(geckoConfig.getAbsolutePath());
-            } else {
-                // Do not read an unrelated /data/local/tmp debug configuration.
-                runtimeSettings.configFilePath("");
-            }
-            runtime = GeckoRuntime.create(getApplicationContext(), runtimeSettings.build());
+            runtime = GeckoRuntime.create(getApplicationContext());
         }
 
         if (sharedSession == null) {

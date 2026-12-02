@@ -299,6 +299,14 @@ kbd { font: 600 0.82rem var(--body); padding: 2px 8px; border-radius: 6px; borde
 .menu button:hover, .menu button:focus-visible { background: var(--hover); outline-offset: -2px; }
 .menu .danger { color: var(--b); font-weight: 600; }
 .menu-heading { padding: 8px 11px 3px; color: var(--muted); font-size: 0.82rem; }
+
+.rename-dialog { width: min(420px, calc(100vw - 32px)); max-width: none; padding: 0; border: 1px solid var(--edge); border-radius: 20px; background: var(--solid); color: var(--ink); box-shadow: 0 20px 60px rgb(0 0 0 / 0.42); }
+.rename-dialog::backdrop { background: rgb(0 0 0 / 0.62); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.rename-form { display: flex; flex-direction: column; gap: 13px; padding: 22px; }
+.rename-form h2 { font-size: 1.15rem; }
+.rename-form p { color: var(--muted); line-height: 1.5; }
+.rename-form input { width: 100%; min-width: 0; }
+.rename-form .actions { justify-content: flex-end; }
 .toast { position: fixed; z-index: 30; left: 214px; bottom: 116px; max-width: min(380px, calc(100vw - 32px)); padding: 12px 18px; border-radius: 14px; background: var(--solid); border: 1px solid var(--edge); box-shadow: 0 14px 40px rgb(0 0 0 / 0.35); visibility: hidden; opacity: 0; transition: opacity 0.2s, visibility 0.2s; }
 .toast.show { visibility: visible; opacity: 1; }
 

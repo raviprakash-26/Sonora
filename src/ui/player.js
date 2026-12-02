@@ -5,6 +5,7 @@ import { formatTime, itemKey } from '../core/format.js';
 import { getFile } from '../core/store.js';
 import { followLyrics } from './views/lyrics.js';
 import { updateMediaSessionPlayback } from '../services/media-session.js';
+import { ACTIVE_NEEDLE_ANGLE, PARKED_NEEDLE_ANGLE, stylusOnRecord } from '../core/turntable.js';
 
 const BARS = 140;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -50,7 +51,7 @@ export class PlayerUI {
     this.recordDisc = $('#record-disc');
     this.needleStatus = $('#needle-status');
     this.needleHint = $('#needle-hint');
-    this.needleAngle = 80;
+    this.needleAngle = PARKED_NEEDLE_ANGLE;
     this.needleDragging = false;
     this.needleOnRecord = false;
     this.bindTurntable();
@@ -138,13 +139,8 @@ export class PlayerUI {
     this.tonearm?.setAttribute('transform', `rotate(${delta.toFixed(2)} 510 115)`);
     this.tonearm?.setAttribute('aria-valuenow', String(Math.round(this.needleAngle)));
 
-    // The cartridge tip follows the tonearm around its fixed pivot. The groove area
-    // is the annulus of the vinyl, excluding the centre label and the outer platter.
-    const radians = delta * Math.PI / 180;
-    const tipX = 510 + (-100 * Math.cos(radians)) - (340 * Math.sin(radians));
-    const tipY = 115 + (-100 * Math.sin(radians)) + (340 * Math.cos(radians));
-    const radius = Math.hypot(tipX - 258, tipY - 298);
-    this.needleOnRecord = radius >= 94 && radius <= 222;
+    // Keep the hit area in sync with the physical groove radius.
+    this.needleOnRecord = stylusOnRecord(this.needleAngle);
     $('#turntable')?.classList.toggle('needle-down', this.needleOnRecord);
     $('#turntable')?.classList.toggle('needle-lifted', !this.needleOnRecord);
     return this.needleOnRecord;
@@ -162,10 +158,10 @@ export class PlayerUI {
     const { controller } = this.app;
     if (controller.current?.source !== 'local') return;
     if (controller.isPlaying) {
-      this.setNeedleAngle(80);
+      this.setNeedleAngle(PARKED_NEEDLE_ANGLE);
       controller.pause();
     } else {
-      this.setNeedleAngle(108);
+      this.setNeedleAngle(ACTIVE_NEEDLE_ANGLE);
       controller.play();
     }
     this.updateTurntable();
@@ -233,7 +229,7 @@ export class PlayerUI {
     if (item?.source === 'youtube' && !video) {
       $('#art').append(iconButton('play', `Play ${item.title}`, () => controller.play(), 'big-play'));
     }
-    if (item?.source === 'local') this.setNeedleAngle(controller.isPlaying ? 108 : 80);
+    if (item?.source === 'local') this.setNeedleAngle(controller.isPlaying ? ACTIVE_NEEDLE_ANGLE : PARKED_NEEDLE_ANGLE);
     this.updateTurntable();
 
     $('#now-title').textContent = item?.title ?? 'Nothing playing';

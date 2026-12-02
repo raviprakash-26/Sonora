@@ -1,6 +1,6 @@
 import { CONFIG } from './config.js';
 import * as store from './core/store.js';
-import { Library } from './core/library.js';
+import { Library, updateLocalItems } from './core/library.js';
 import { Queue } from './core/queue.js';
 import { parseYouTubeUrl } from './core/youtube-url.js';
 import { plural } from './core/format.js';
@@ -102,6 +102,23 @@ const app = {
       toast('Deleted from library');
     } catch {
       toast('Could not delete that track. Try again.');
+    }
+  },
+
+  async renameTrack(id, title) {
+    try {
+      const renamed = await library.renameTrack(id, title);
+      if (!renamed) {
+        toast('Song title is unchanged');
+        return;
+      }
+      updateLocalItems(controller.queue.entries.map((entry) => entry.item), id, title.trim());
+      controller.emit('track');
+      controller.emit('queue');
+      toast('Song renamed');
+    } catch (error) {
+      console.warn('Could not rename local song', error);
+      toast(error.message || 'Could not rename this song. Try again.');
     }
   },
 
